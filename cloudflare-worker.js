@@ -6,7 +6,19 @@ const COIN = ['heads', 'tails'];
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PRESENCE_TTL_MS = 90_000;
 const ADMIN_TOKEN_TTL_MS = 30 * 60_000;
+const SETTINGS_PATH = 'colorSettings';
+const TOP_STREAMERS_PATH = 'topStreamers';
 let cachedToken = null;
+
+function cleanSettings(input) {
+  const enabled = Array.isArray(input?.enabled)
+    ? [...new Set(input.enabled.filter(color => COLORS.includes(color)))]
+    : COLORS.slice();
+  let guaranteed = input?.guaranteed;
+  if (!COLORS.includes(guaranteed) || !enabled.includes(guaranteed)) guaranteed = null;
+  if (!enabled.length) return { enabled: COLORS.slice(), guaranteed: null };
+  return { enabled, guaranteed: guaranteed || null };
+}
 
 function randomIndex(max) {
   const buf = new Uint32Array(1);
@@ -132,6 +144,13 @@ async function onlineCount(env, now) {
   return Object.keys(active || {}).filter(validPresenceId).length;
 }
 
+async function readColorSettings(env, id) {
+  const specific = id ? await db(env, SETTINGS_PATH + '/' + id) : null;
+  if (specific) return cleanSettings(specific);
+  const fallback = await db(env, SETTINGS_PATH + '/default');
+  return cleanSettings(fallback || {});
+}
+
 function fromB64url(value) {
   const base64 = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4);
   return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
@@ -175,6 +194,83 @@ async function validAdminRequest(request, env) {
   }
 }
 
+const validStreamerId = id => typeof id === 'string' &&
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+
+function normalizeTikTokUsername(value) {
+  if (typeof value !== 'string') return '';
+  const input = value.trim();
+  if (!input || input.length > 2048) return '';
+
+  let username = input;
+  if (/^https?:\/\//i.test(input)) {
+    try {
+      const profile = new URL(input);
+      if (!['tiktok.com', 'www.tiktok.com', 'm.tiktok.com'].includes(profile.hostname.toLowerCase())) return '';
+      const match = /^\/@([A-Za-z0-9._]{2,24})(?:\/|$)/.exec(profile.pathname);
+      if (!match) return '';
+      username = match[1];
+    } catch (_) {
+      return '';
+    }
+  } else {
+    username = input.replace(/^@/, '');
+  }
+
+  return /^[A-Za-z0-9._]{2,24}$/.test(username) ? username : '';
+}
+
+function validImageDataUrl(value) {
+  return typeof value === 'string' &&
+    value.length <= 350000 &&
+    /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+function validImageUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !!url.hostname;
+  } catch (_) {
+    return false;
+  }
+}
+
+function cleanStreamer(id, value) {
+  if (!validStreamerId(id) || !value || typeof value !== 'object') return null;
+  const name = typeof value.name === 'string' ? value.name.trim().slice(0, 40) : '';
+  const username = normalizeTikTokUsername(value.username);
+  const imageDataUrl = validImageDataUrl(value.imageDataUrl) ? value.imageDataUrl : '';
+  const imageUrl = validImageUrl(value.imageUrl) ? value.imageUrl : '';
+  if (!name || !username || (!imageDataUrl && !imageUrl)) return null;
+  return {
+    id,
+    name,
+    username,
+    imageUrl: imageDataUrl ? '' : imageUrl,
+    imageDataUrl,
+    tiktokUrl: 'https://www.tiktok.com/@' + encodeURIComponent(username) + '/live',
+    createdAt: Number(value.createdAt) || 0,
+    updatedAt: Number(value.updatedAt) || 0
+  };
+}
+
+async function checkTikTokLive(username) {
+  const url = 'https://api.offline-dice.de/tiktok-live?username=' + encodeURIComponent(username);
+  try {
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      cf: { cacheTtl: 20, cacheEverything: true }
+    });
+    if (!response.ok) return null;
+    const data = await response.json();
+    return typeof data?.live === 'boolean' ? data.live : null;
+  } catch (_) {
+    return null;
+  }
+}
+
 // Fester Verify Code pro IP-Adresse. Die IP selbst wird nicht gespeichert.
 async function codeForIp(request, env) {
   let ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
@@ -197,7 +293,7 @@ export default {
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
     if (origin === allowedOrigin) {
       headers['Access-Control-Allow-Origin'] = allowedOrigin;
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
       headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
     }
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -219,7 +315,7 @@ export default {
           }
           return reply({ token: await createAdminToken(env), expiresIn: ADMIN_TOKEN_TTL_MS });
         }
-        if (!['GET', 'POST'].includes(request.method)) return reply({ error: 'Methode nicht erlaubt' }, 405);
+        if (!['GET', 'POST', 'DELETE'].includes(request.method)) return reply({ error: 'Methode nicht erlaubt' }, 405);
         if (!(await validAdminRequest(request, env))) return reply({ error: 'Admin-Anmeldung abgelaufen. Bitte erneut anmelden.' }, 401);
         if (url.pathname === '/admin/bans' && request.method === 'GET') {
           const bans = await db(env, 'bannedCodes');
@@ -244,6 +340,96 @@ export default {
           await db(env, 'bannedCodes/' + body.code, { method: 'DELETE' });
           return reply({ ok: true });
         }
+        if (url.pathname === '/admin/settings' && ['GET', 'POST'].includes(request.method)) {
+          const code = url.searchParams.get('code') || 'default';
+          if (code !== 'default' && !/^[A-Za-z0-9]{10}$/.test(code)) {
+            return reply({ error: 'Verify Code muss genau 10 Buchstaben oder Zahlen enthalten.' }, 400);
+          }
+          const path = SETTINGS_PATH + '/' + code;
+          if (request.method === 'GET') {
+            return reply({ code, settings: cleanSettings(await db(env, path) || {}) });
+          }
+          const body = await request.json().catch(() => null);
+          if (!body || !Array.isArray(body.enabled)) return reply({ error: 'Ungültige Einstellungen.' }, 400);
+          const settings = cleanSettings(body);
+          await db(env, path, {
+            method: 'PUT',
+            body: JSON.stringify({ ...settings, updatedAt: Date.now() })
+          });
+          return reply({ ok: true, code, settings });
+        }
+        if (url.pathname === '/admin/top-streamers' && request.method === 'GET') {
+          const stored = await db(env, TOP_STREAMERS_PATH) || {};
+          const streamers = Object.entries(stored)
+            .map(([id, value]) => cleanStreamer(id, value))
+            .filter(Boolean)
+            .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+          return reply({ streamers });
+        }
+        if (url.pathname === '/admin/top-streamer' && request.method === 'POST') {
+          const body = await request.json().catch(() => ({}));
+          const name = typeof body.name === 'string' ? body.name.trim() : '';
+          const username = normalizeTikTokUsername(body.tiktok);
+          if (!name || name.length > 40) return reply({ error: 'Der Name muss 1 bis 40 Zeichen lang sein.' }, 400);
+          if (!username) return reply({ error: 'Bitte einen gültigen TikTok-Link oder @Namen eintragen.' }, 400);
+
+          const id = body.id == null || body.id === '' ? crypto.randomUUID() : body.id;
+          if (!validStreamerId(id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
+          const existing = body.id ? await db(env, TOP_STREAMERS_PATH + '/' + id) : null;
+          const imageDataUrl = typeof body.imageDataUrl === 'string' ? body.imageDataUrl : '';
+          const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
+
+          let storedImageDataUrl = '';
+          let storedImageUrl = '';
+          if (imageDataUrl) {
+            if (!validImageDataUrl(imageDataUrl)) {
+              return reply({ error: 'Das Profilbild muss JPG, PNG oder WebP sein und darf höchstens 350 KB enthalten.' }, 400);
+            }
+            storedImageDataUrl = imageDataUrl;
+          } else if (imageUrl) {
+            if (!validImageUrl(imageUrl)) return reply({ error: 'Die Profilbild-URL muss eine gültige HTTPS-Adresse sein.' }, 400);
+            storedImageUrl = imageUrl;
+          } else if (existing) {
+            storedImageDataUrl = validImageDataUrl(existing.imageDataUrl) ? existing.imageDataUrl : '';
+            storedImageUrl = !storedImageDataUrl && validImageUrl(existing.imageUrl) ? existing.imageUrl : '';
+          }
+          if (!storedImageDataUrl && !storedImageUrl) {
+            return reply({ error: 'Bitte ein Profilbild hochladen oder eine HTTPS-Bildadresse eintragen.' }, 400);
+          }
+
+          const now = Date.now();
+          const record = {
+            id,
+            name,
+            username,
+            imageUrl: storedImageUrl,
+            imageDataUrl: storedImageDataUrl,
+            createdAt: Number(existing?.createdAt) || now,
+            updatedAt: now
+          };
+          await db(env, TOP_STREAMERS_PATH + '/' + id, {
+            method: 'PUT',
+            body: JSON.stringify(record)
+          });
+          return reply({ ok: true, streamer: cleanStreamer(id, record) });
+        }
+        if (url.pathname === '/admin/top-streamer' && request.method === 'DELETE') {
+          const body = await request.json().catch(() => ({}));
+          if (!validStreamerId(body.id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
+          await db(env, TOP_STREAMERS_PATH + '/' + body.id, { method: 'DELETE' });
+          return reply({ ok: true });
+        }
+      }
+      if (url.pathname === '/top-streamers' && request.method === 'GET') {
+        const stored = await db(env, TOP_STREAMERS_PATH) || {};
+        const streamers = Object.entries(stored)
+          .map(([id, value]) => cleanStreamer(id, value))
+          .filter(Boolean)
+          .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+        const liveStates = await Promise.all(streamers.map(streamer => checkTikTokLive(streamer.username)));
+        return reply({
+          streamers: streamers.map((streamer, index) => ({ ...streamer, live: liveStates[index] }))
+        });
       }
       if (url.pathname === '/presence' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
@@ -266,7 +452,6 @@ export default {
       if (url.pathname === '/roll' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
         if (!['color', 'coinflip', 'battle'].includes(body.mode)) return reply({ error: 'Ungültige Anfrage' }, 400);
-        const items = body.mode === 'coinflip' ? COIN : COLORS;
         const count = body.mode === 'coinflip' ? 1 : Math.max(1, Math.min(6, Math.floor(Number(body.count)) || 1));
         const id = await codeForIp(request, env);
         if (await db(env, 'bannedCodes/' + id)) return reply({ error: 'Dieser Verify Code ist gesperrt.', code: 'banned' }, 403);
@@ -278,7 +463,15 @@ export default {
             retryAfterMs: rate.retryAfterMs
           }, 429);
         }
-        const roll = { t: Date.now(), mode: body.mode, results: Array.from({ length: count }, () => items[randomIndex(items.length)]) };
+        let results;
+        if (body.mode === 'coinflip') {
+          results = Array.from({ length: count }, () => COIN[randomIndex(COIN.length)]);
+        } else {
+          const settings = await readColorSettings(env, id);
+          results = Array.from({ length: count }, () => settings.enabled[randomIndex(settings.enabled.length)]);
+          if (settings.guaranteed) results[randomIndex(count)] = settings.guaranteed;
+        }
+        const roll = { t: Date.now(), mode: body.mode, results };
         // Erst speichern, dann ausliefern: kein Ergebnis ohne Eintrag.
         const key = roll.t + '_' + randomIndex(1000000);
         await db(env, 'history/' + id + '/' + key, { method: 'PUT', body: JSON.stringify(roll) });
