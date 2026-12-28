@@ -25,6 +25,7 @@
     .streamer-position-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
     .streamer-position-field{flex:1;min-width:220px}
     .streamer-position-field select{width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:#0a1424;color:#fff;font:inherit}
+    .streamer-side-select{width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:#0a1424;color:#fff;font:inherit}
     .streamer-position-message{min-height:20px;margin:8px 0 0;color:rgba(255,255,255,.7);font-size:13px}
     @media(max-width:480px){.streamer-row{align-items:flex-start;flex-wrap:wrap}.streamer-row-actions{width:100%}.streamer-row-actions button{flex:1}}
   </style>
@@ -68,7 +69,7 @@
         <h2>Top-Streamer verwalten</h2>
         <p class="muted">Name, Profilbild und TikTok-Profil eintragen. Das Bild kann als Datei hochgeladen oder über eine HTTPS-URL gesetzt werden.</p>
         <div class="section-gap">
-          <label for="streamer-position">Position auf der Website</label>
+          <label for="streamer-position">Standardposition für Einträge ohne eigene Position</label>
           <div class="streamer-position-row">
             <div class="streamer-position-field">
               <select id="streamer-position">
@@ -91,6 +92,14 @@
             <label for="streamer-tiktok">TikTok-Link oder @Name</label>
             <input id="streamer-tiktok" type="text" maxlength="2048" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="https://www.tiktok.com/@name">
           </div>
+          <div class="streamer-position-field">
+            <label for="streamer-side">Position dieses Streamers</label>
+            <select class="streamer-side-select" id="streamer-side">
+              <option value="left">Links</option>
+              <option value="right">Rechts</option>
+              <option value="both">Beide Seiten</option>
+            </select>
+          </div>
           <div>
             <label for="streamer-image-file">Profilbild hochladen</label>
             <input id="streamer-image-file" type="file" accept="image/png,image/jpeg,image/webp">
@@ -111,6 +120,6 @@
     </section>
   </main>
   <script src="/config.js"></script>
-  <script src="/admin-panel.js?v=20261228-position"></script>
+  <script src="/admin-panel.js?v=20261228-per-streamer-position"></script>
 </body>
 </html>

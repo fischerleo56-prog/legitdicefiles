@@ -8,22 +8,36 @@
   const liveStates = new Map();
   let busy = false;
 
-  function applyPosition(position){
-    const selected = ["left", "right", "both"].includes(position) ? position : "left";
-    boxes.forEach(function(box, index){
-      box.hidden = selected === "both"
-        ? false
-        : selected === "left"
-          ? index !== 0
-          : index !== 1;
+  function streamerPosition(streamer, fallback){
+    return ["left", "right", "both"].includes(streamer.position)
+      ? streamer.position
+      : fallback;
+  }
+
+  function applyPosition(position, streamers){
+    const fallback = ["left", "right", "both"].includes(position) ? position : "left";
+    const placements = streamers.map(function(streamer){
+      return streamerPosition(streamer, fallback);
     });
+    const showLeft = placements.length
+      ? placements.some(function(item){ return item === "left" || item === "both"; })
+      : fallback === "left" || fallback === "both";
+    const showRight = placements.length
+      ? placements.some(function(item){ return item === "right" || item === "both"; })
+      : fallback === "right" || fallback === "both";
+    boxes.forEach(function(box, index){ box.hidden = index === 0 ? !showLeft : !showRight; });
   }
 
   function makeCard(streamer){
     const id = String(streamer.id || "");
     const card = document.createElement("a");
     card.className = "stream-btn top-streamer-card";
-    card.href = streamer.tiktokUrl;
+    const username = String(streamer.username || "").replace(/^@/, "");
+    const profileUrl = "https://www.tiktok.com/@" + encodeURIComponent(username);
+    const liveUrl = typeof streamer.tiktokUrl === "string" && streamer.tiktokUrl
+      ? streamer.tiktokUrl
+      : profileUrl + "/live";
+    card.href = streamer.live === true ? liveUrl : profileUrl;
     card.target = "_blank";
     card.rel = "noopener noreferrer";
     card.setAttribute("aria-label", streamer.name + " auf TikTok öffnen");
@@ -58,22 +72,28 @@
     return card;
   }
 
-  function renderStreamers(streamers){
+  function renderStreamers(streamers, position){
+    const fallback = ["left", "right", "both"].includes(position) ? position : "left";
     const currentIds = new Set(streamers.map(function(item){ return String(item.id || ""); }));
     Array.from(liveStates.keys()).forEach(function(id){
       if(!currentIds.has(id)) liveStates.delete(id);
     });
 
-    lists.forEach(function(list){
+    lists.forEach(function(list, index){
+      const side = index === 0 ? "left" : "right";
+      const sideStreamers = streamers.filter(function(streamer){
+        const selected = streamerPosition(streamer, fallback);
+        return selected === "both" || selected === side;
+      });
       list.replaceChildren();
-      if(!streamers.length){
+      if(!sideStreamers.length){
         const empty = document.createElement("p");
         empty.className = "top-streamer-empty";
         empty.textContent = "Noch keine Top-Streamer eingetragen.";
         list.appendChild(empty);
         return;
       }
-      streamers.forEach(function(streamer){ list.appendChild(makeCard(streamer)); });
+      sideStreamers.forEach(function(streamer){ list.appendChild(makeCard(streamer)); });
     });
   }
 
@@ -90,8 +110,9 @@
       const data = await response.json().catch(function(){ return {}; });
       if(!response.ok) throw new Error(data.error || "Server " + response.status);
 
-      applyPosition(data.position);
-      renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
+      const streamers = Array.isArray(data.streamers) ? data.streamers : [];
+      applyPosition(data.position, streamers);
+      renderStreamers(streamers, data.position);
     }catch(error){
       console.warn("Top-Streamer konnten nicht geladen werden:", error);
       if(lists[0] && !lists[0].children.length){

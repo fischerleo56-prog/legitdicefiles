@@ -19,6 +19,7 @@
   const streamerCancel = $('streamer-cancel');
   const streamerPosition = $('streamer-position');
   const streamerPositionMessage = $('streamer-position-message');
+  const streamerSide = $('streamer-side');
   let token = '';
   let uploadedImageDataUrl = '';
   let streamers = [];
@@ -121,6 +122,9 @@
   function clearStreamerForm() {
     streamerForm.reset();
     streamerId.value = '';
+    streamerSide.value = ['left', 'right', 'both'].includes(streamerPosition.value)
+      ? streamerPosition.value
+      : 'left';
     uploadedImageDataUrl = '';
     streamerPreview.removeAttribute('src');
     streamerPreview.classList.remove('is-visible');
@@ -188,7 +192,11 @@
       const handle = document.createElement('div');
       handle.className = 'streamer-row-handle';
       handle.textContent = '@' + item.username;
-      info.append(name, handle);
+      const positions = { left: 'Links', right: 'Rechts', both: 'Beide Seiten' };
+      const placement = document.createElement('div');
+      placement.className = 'streamer-row-handle';
+      placement.textContent = 'Position: ' + (positions[item.position || streamerPosition.value] || 'Links');
+      info.append(name, handle, placement);
 
       const actions = document.createElement('div');
       actions.className = 'streamer-row-actions';
@@ -200,6 +208,9 @@
         streamerId.value = item.id;
         streamerName.value = item.name;
         streamerTikTok.value = item.username;
+        streamerSide.value = ['left', 'right', 'both'].includes(item.position)
+          ? item.position
+          : streamerPosition.value;
         streamerImageFile.value = '';
         uploadedImageDataUrl = item.imageDataUrl || '';
         streamerImageUrl.value = item.imageUrl || '';
@@ -243,7 +254,6 @@
     loading.textContent = 'Lade Top-Streamer …';
     streamerList.appendChild(loading);
     const data = await request('/admin/top-streamers');
-    renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
     try {
       const positionData = await request('/admin/top-streamer-settings');
       streamerPosition.value = ['left', 'right', 'both'].includes(positionData.position)
@@ -255,6 +265,8 @@
       streamerPosition.value = 'left';
       streamerPositionMessage.textContent = 'Positionswahl wird verfügbar, sobald der Worker aktualisiert ist.';
     }
+    if (!streamerId.value) streamerSide.value = streamerPosition.value;
+    renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
   }
 
   async function saveStreamerPosition() {
@@ -304,16 +316,21 @@
     button.disabled = true;
     streamerMessage.textContent = '';
     try {
-      await request('/admin/top-streamer', {
+      const saved = await request('/admin/top-streamer', {
         method: 'POST',
         body: JSON.stringify({
           id: streamerId.value.trim() || undefined,
           name: streamerName.value.trim(),
           tiktok: streamerTikTok.value.trim(),
+          position: streamerSide.value,
           imageUrl,
           imageDataUrl
         })
       });
+      if (saved.streamer && saved.streamer.position !== streamerSide.value) {
+        streamerMessage.textContent = 'Der Worker braucht noch das aktuelle Update. Der Eintrag wurde gespeichert; Position und Live-Link sind erst danach aktiv.';
+        return;
+      }
       clearStreamerForm();
       streamerMessage.textContent = 'Top-Streamer wurde gespeichert.';
       await loadStreamers();

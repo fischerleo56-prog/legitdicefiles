@@ -306,6 +306,10 @@ function validImageUrl(value) {
   }
 }
 
+function cleanStreamerPosition(value) {
+  return ['left', 'right', 'both'].includes(value) ? value : null;
+}
+
 function cleanStreamer(id, value) {
   if (!validStreamerId(id) || !value || typeof value !== 'object') return null;
   const name = typeof value.name === 'string' ? value.name.trim().slice(0, 40) : '';
@@ -317,6 +321,7 @@ function cleanStreamer(id, value) {
     id,
     name,
     username,
+    position: cleanStreamerPosition(value.position),
     imageUrl: imageDataUrl ? '' : imageUrl,
     imageDataUrl,
     tiktokUrl: 'https://www.tiktok.com/@' + encodeURIComponent(username) + '/live',
@@ -540,6 +545,13 @@ export default {
         const id = body?.id == null || body.id === '' ? crypto.randomUUID() : body.id;
         if (!validStreamerId(id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
         const existing = body?.id ? await db(env, TOP_STREAMERS_PATH + '/' + id) : null;
+        if (body?.position != null && !cleanStreamerPosition(body.position))
+          return reply({ error: 'Position muss links, rechts oder beidseitig sein.' }, 400);
+        let position = cleanStreamerPosition(body?.position) || cleanStreamerPosition(existing?.position);
+        if (!position) {
+          const settings = await db(env, TOP_STREAMER_SETTINGS_PATH) || {};
+          position = cleanStreamerPosition(settings.position) || 'left';
+        }
         const imageDataUrl = typeof body?.imageDataUrl === 'string' ? body.imageDataUrl : '';
         const imageUrl = typeof body?.imageUrl === 'string' ? body.imageUrl.trim() : '';
 
@@ -565,6 +577,7 @@ export default {
           id,
           name,
           username,
+          position,
           imageUrl: storedImageUrl,
           imageDataUrl: storedImageDataUrl,
           createdAt: Number(existing?.createdAt) || now,
@@ -599,7 +612,17 @@ export default {
         const liveStates = await Promise.all(streamers.map(streamer => checkTikTokLive(streamer.username)));
         return reply({
           position,
-          streamers: streamers.map((streamer, index) => ({ ...streamer, live: liveStates[index] }))
+          streamers: streamers.map((streamer, index) => {
+            const live = liveStates[index] === true;
+            return {
+              ...streamer,
+              position: cleanStreamerPosition(streamer.position) || position,
+              live,
+              tiktokUrl: live
+                ? streamer.tiktokUrl
+                : 'https://www.tiktok.com/@' + encodeURIComponent(streamer.username)
+            };
+          })
         });
       }
 
