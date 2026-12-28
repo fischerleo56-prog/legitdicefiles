@@ -1,28 +1,70 @@
-// Legit Dice Worker: würfelt, speichert in Firebase Realtime Database, liefert Spiel-ID und Online-Zahl.
-// Cloudflare-Einstellungen: FIREBASE_SERVICE_ACCOUNT (Secret), FIREBASE_DB_URL, ADMIN_PASSWORD.
-// API-Aufrufe werden nur vom Origin https://legitdice.com akzeptiert.
+
+// Legit Dice Worker – Admin-Farbpanel + Rate Limit
+// Cloudflare-Secrets:
+// FIREBASE_SERVICE_ACCOUNT
+// FIREBASE_DB_URL
+// Website-Origin fest auf https://legitdice.com gesetzt
+// ADMIN_PASSWORD
+
 const COLORS = ['red', 'orange', 'gold', 'green', 'blue', 'purple'];
 const COIN = ['heads', 'tails'];
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PRESENCE_TTL_MS = 90_000;
-const ADMIN_TOKEN_TTL_MS = 30 * 60_000;
 const SETTINGS_PATH = 'colorSettings';
-const TOP_STREAMERS_PATH = 'topStreamers';
+const BANS_PATH = 'bannedCodes';
+const ADMIN_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 let cachedToken = null;
 
 function cleanSettings(input) {
   const enabled = Array.isArray(input?.enabled)
-    ? [...new Set(input.enabled.filter(color => COLORS.includes(color)))]
+    ? [...new Set(input.enabled.filter(c => COLORS.includes(c)))]
     : COLORS.slice();
+
   let guaranteed = input?.guaranteed;
   if (!COLORS.includes(guaranteed) || !enabled.includes(guaranteed)) guaranteed = null;
-  if (!enabled.length) return { enabled: COLORS.slice(), guaranteed: null };
+
+  if (enabled.length === 0) return { enabled: COLORS.slice(), guaranteed: null };
   return { enabled, guaranteed: guaranteed || null };
+}
+
+function validVerifyCode(id) {
+  return typeof id === 'string' && /^[A-Za-z0-9]{10}$/.test(id);
+}
+
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function adminPage() {
+  return `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Legit Dice – Farbsteuerung</title><style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#eef2ff;font:16px system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}.panel{width:min(100%,520px);background:#151d32;border:1px solid #293653;border-radius:20px;padding:24px;box-shadow:0 20px 70px #0006}h1{font-size:24px;margin:0 0 6px}.muted{color:#9eabc5;font-size:14px}.field{margin:18px 0}.field label{display:block;font-weight:650;margin-bottom:8px}input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #394866;background:#0d1528;color:#fff;width:100%}.colors{display:grid;grid-template-columns:1fr 1fr;gap:10px}.color{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid #33415f;border-radius:12px}.color input{width:18px;height:18px;accent-color:#7c9cff}.dot{width:13px;height:13px;border-radius:50%}button{background:#5277ee;border:0;font-weight:700;cursor:pointer;margin-top:12px}button.secondary{background:#273653}.status{margin-top:14px;font-size:14px;min-height:20px}.hint{font-size:12px;color:#9eabc5;margin-top:6px}.hidden{display:none}
+</style></head><body><main class="panel"><h1>🎨 Farbsteuerung</h1><p class="muted">Legit Dice · Admin-Panel</p>
+<div class="field"><label for="password">Admin-Passwort</label><input id="password" type="password" autocomplete="current-password" placeholder="Cloudflare ADMIN_PASSWORD"></div>
+<div class="field"><label for="code">Verify Code</label><input id="code" maxlength="10" autocomplete="off" placeholder="Leer lassen = Standard für alle"><div class="hint">Ein Code ändert nur die Einstellungen dieses Verify Codes. Leer = globale Standardeinstellung.</div></div>
+<button id="load" class="secondary" type="button">Einstellungen laden</button>
+<div id="editor" class="hidden"><div class="field"><label>Erlaubte Farben</label><div class="colors" id="colors"></div></div>
+<div class="field"><label for="guaranteed">Garantierte Farbe pro Farb-Wurf</label><select id="guaranteed"><option value="">Keine Garantie</option><option value="red">Rot</option><option value="orange">Orange</option><option value="gold">Gold</option><option value="green">Grün</option><option value="blue">Blau</option><option value="purple">Lila</option></select><div class="hint">Die garantierte Farbe wird mindestens einmal in jedem Farb-Wurf ausgegeben.</div></div>
+<button id="save" type="button">Einstellungen speichern</button></div><div class="status" id="status" role="status"></div></main>
+<script>
+const colors=[['red','Rot','#ef4444'],['orange','Orange','#f97316'],['gold','Gold','#eab308'],['green','Grün','#22c55e'],['blue','Blau','#3b82f6'],['purple','Lila','#a855f7']];
+const $=id=>document.getElementById(id);
+let password='';
+$('colors').innerHTML=colors.map(([id,label,hex])=>'<label class="color"><input type="checkbox" value="'+id+'" checked><span class="dot" style="background:'+hex+'"></span>'+label+'</label>').join('');
+function target(){const c=$('code').value.trim();if(c&&!/^[A-Za-z0-9]{10}$/.test(c))throw new Error('Verify Code muss genau 10 Zeichen haben.');return c;}
+async function call(method){password=$('password').value;if(!password)throw new Error('Bitte Admin-Passwort eingeben.');const code=target();const url='/admin/settings'+(code?'?code='+encodeURIComponent(code):'');const opts={method,headers:{'X-Admin-Password':password,'Content-Type':'application/json'}};if(method==='POST')opts.body=JSON.stringify({enabled:[...document.querySelectorAll('#colors input:checked')].map(x=>x.value),guaranteed:$('guaranteed').value||null});const r=await fetch(url,opts);const data=await r.json();if(!r.ok)throw new Error(data.error||'Anfrage fehlgeschlagen');return data;}
+$('load').onclick=async()=>{try{$('status').textContent='Lade…';const d=await call('GET');const s=d.settings;$('colors').querySelectorAll('input').forEach(x=>x.checked=s.enabled.includes(x.value));$('guaranteed').value=s.guaranteed||'';$('editor').classList.remove('hidden');$('status').textContent='Einstellungen geladen.';}catch(e){$('status').textContent=e.message;}};
+$('save').onclick=async()=>{try{$('status').textContent='Speichere…';await call('POST');$('status').textContent='Gespeichert. Die Regeln gelten ab dem nächsten Wurf.';}catch(e){$('status').textContent=e.message;}};
+</script></body></html>`;
 }
 
 function randomIndex(max) {
   const buf = new Uint32Array(1);
-  const limit = Math.floor(0x100000000 / max) * max; // keine Verzerrung
+  const limit = Math.floor(0x100000000 / max) * max;
   do { crypto.getRandomValues(buf); } while (buf[0] >= limit);
   return buf[0] % max;
 }
@@ -32,25 +74,69 @@ const b64url = (data) => {
   return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 };
 
+function fromB64url(value) {
+  const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = normalized.padEnd(Math.ceil(normalized.length / 4) * 4, '=');
+  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
+}
+
+async function createAdminToken(env) {
+  const payload = b64url(JSON.stringify({
+    exp: Math.floor(Date.now() / 1000) + ADMIN_TOKEN_TTL_SECONDS,
+    nonce: b64url(crypto.getRandomValues(new Uint8Array(16)))
+  }));
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_PASSWORD),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const signature = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(payload));
+  return payload + '.' + b64url(signature);
+}
+
+async function adminTokenAuthorized(request, env) {
+  const secret = env.ADMIN_PASSWORD;
+  const match = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(request.headers.get('Authorization') || '');
+  if (!secret || !match) return false;
+
+  try {
+    const [payload, signature] = match[1].split('.');
+    const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
+      { name: 'HMAC', hash: 'SHA-256' }, false, ['verify']);
+    const valid = await crypto.subtle.verify('HMAC', key, fromB64url(signature), new TextEncoder().encode(payload));
+    if (!valid) return false;
+
+    const claims = JSON.parse(new TextDecoder().decode(fromB64url(payload)));
+    const now = Math.floor(Date.now() / 1000);
+    return Number.isInteger(claims.exp) && claims.exp > now && claims.exp <= now + ADMIN_TOKEN_TTL_SECONDS + 30;
+  } catch (_) {
+    return false;
+  }
+}
+
 async function accessToken(env) {
   const now = Math.floor(Date.now() / 1000);
   if (cachedToken && cachedToken.exp > now + 60) return cachedToken.value;
+
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
   const pem = sa.private_key.replace(/-----[^-]+-----|\s/g, '');
+
   const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem), c => c.charCodeAt(0)),
     { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+
   const unsigned = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64url(JSON.stringify({
     iss: sa.client_email,
     scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email',
     aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600
   }));
+
   const sig = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(unsigned));
+
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: 'grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=' + unsigned + '.' + b64url(sig)
   });
+
   if (!res.ok) throw new Error('Google-Login fehlgeschlagen: ' + await res.text());
+
   const data = await res.json();
   cachedToken = { value: data.access_token, exp: now + data.expires_in };
   return cachedToken.value;
@@ -68,8 +154,8 @@ async function db(env, path, init = {}, query = '') {
   return res.json();
 }
 
-// Serverseitige 3-Sekunden-Sperre pro Verify Code.
-// Firebase ETags sorgen dafür, dass parallele Würfe nicht beide durchkommen.
+// Atomare serverseitige 3-Sekunden-Sperre pro Verify-Code/IP.
+// Firebase ETags verhindern, dass zwei parallele Requests beide durchkommen.
 async function checkRollRateLimit(env, id) {
   const url = dbUrl(env, 'rollRateLimit/' + id);
   const auth = 'Bearer ' + await accessToken(env);
@@ -115,85 +201,69 @@ async function checkRollRateLimit(env, id) {
 const validPresenceId = id => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
-// Löscht ein abgelaufenes Lease nur, wenn Firebase es seit dem Lesen nicht geändert hat.
+// Löscht abgelaufene Präsenz-Einträge sicher.
 async function deleteExpiredPresence(env, id, now) {
   const headers = new Headers({
     Authorization: 'Bearer ' + await accessToken(env),
     'X-Firebase-ETag': 'true'
   });
+
   const url = dbUrl(env, 'activeCounter/' + id);
   const current = await fetch(url, { headers });
+
   if (!current.ok) throw new Error('Firebase ' + current.status + ': ' + await current.text());
+
   const value = await current.json();
   if (!value || Number(value.expiresAt) > now) return;
+
   const etag = current.headers.get('ETag');
   if (!etag) return;
+
   const remove = await fetch(url, {
     method: 'DELETE',
-    headers: new Headers({ Authorization: headers.get('Authorization'), 'If-Match': etag })
+    headers: new Headers({
+      Authorization: headers.get('Authorization'),
+      'If-Match': etag
+    })
   });
-  // 412 bedeutet, dass ein paralleler Heartbeat den Eintrag inzwischen erneuert hat.
-  if (remove.status !== 412 && !remove.ok) throw new Error('Firebase ' + remove.status + ': ' + await remove.text());
+
+  if (remove.status !== 412 && !remove.ok)
+    throw new Error('Firebase ' + remove.status + ': ' + await remove.text());
 }
 
 async function onlineCount(env, now) {
-  const expired = await db(env, 'activeCounter', {}, '?orderBy=%22expiresAt%22&endAt=' + now + '&limitToFirst=200');
+  const expired = await db(env, 'activeCounter', {},
+    '?orderBy=%22expiresAt%22&endAt=' + now + '&limitToFirst=200');
+
   const staleIds = Object.keys(expired || {}).filter(validPresenceId);
   await Promise.all(staleIds.map(id => deleteExpiredPresence(env, id, now)));
-  const active = await db(env, 'activeCounter', {}, '?orderBy=%22expiresAt%22&startAt=' + now);
+
+  const active = await db(env, 'activeCounter', {},
+    '?orderBy=%22expiresAt%22&startAt=' + now);
+
   return Object.keys(active || {}).filter(validPresenceId).length;
 }
 
 async function readColorSettings(env, id) {
   const specific = id ? await db(env, SETTINGS_PATH + '/' + id) : null;
   if (specific) return cleanSettings(specific);
+
   const fallback = await db(env, SETTINGS_PATH + '/default');
   return cleanSettings(fallback || {});
 }
 
-function fromB64url(value) {
-  const base64 = value.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - value.length % 4) % 4);
-  return Uint8Array.from(atob(base64), c => c.charCodeAt(0));
+function adminAuthorized(request, env) {
+  const configured = env.ADMIN_PASSWORD;
+  const supplied = request.headers.get('X-Admin-Password') || '';
+  return !!configured && safeEqual(supplied, configured);
 }
 
-function sameSecret(a, b) {
-  const left = new TextEncoder().encode(a);
-  const right = new TextEncoder().encode(b);
-  let difference = left.length ^ right.length;
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    difference |= (left[i] || 0) ^ (right[i] || 0);
-  }
-  return difference === 0;
+async function adminAccessAuthorized(request, env) {
+  if (adminAuthorized(request, env)) return true;
+  return adminTokenAuthorized(request, env);
 }
 
-async function adminKey(env, usages) {
-  return crypto.subtle.importKey('raw', new TextEncoder().encode(env.ADMIN_PASSWORD),
-    { name: 'HMAC', hash: 'SHA-256' }, false, usages);
-}
-
-async function createAdminToken(env) {
-  const payload = b64url(JSON.stringify({ exp: Date.now() + ADMIN_TOKEN_TTL_MS }));
-  const signature = await crypto.subtle.sign('HMAC', await adminKey(env, ['sign']), new TextEncoder().encode(payload));
-  return payload + '.' + b64url(signature);
-}
-
-async function validAdminRequest(request, env) {
-  if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 20) return false;
-  const authorization = request.headers.get('Authorization') || '';
-  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
-  const parts = token.split('.');
-  if (parts.length !== 2 || !parts[0] || !parts[1]) return false;
-  try {
-    const valid = await crypto.subtle.verify('HMAC', await adminKey(env, ['verify']),
-      fromB64url(parts[1]), new TextEncoder().encode(parts[0]));
-    if (!valid) return false;
-    const payload = JSON.parse(new TextDecoder().decode(fromB64url(parts[0])));
-    return Number.isFinite(payload.exp) && payload.exp > Date.now();
-  } catch (_) {
-    return false;
-  }
-}
-
+const TOP_STREAMERS_PATH = 'topStreamers';
 const validStreamerId = id => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
@@ -216,7 +286,6 @@ function normalizeTikTokUsername(value) {
   } else {
     username = input.replace(/^@/, '');
   }
-
   return /^[A-Za-z0-9._]{2,24}$/.test(username) ? username : '';
 }
 
@@ -256,9 +325,9 @@ function cleanStreamer(id, value) {
 }
 
 async function checkTikTokLive(username) {
-  const url = 'https://api.offline-dice.de/tiktok-live?username=' + encodeURIComponent(username);
+  const endpoint = 'https://api.offline-dice.de/tiktok-live?username=' + encodeURIComponent(username);
   try {
-    const response = await fetch(url, {
+    const response = await fetch(endpoint, {
       method: 'GET',
       headers: { Accept: 'application/json' },
       cf: { cacheTtl: 20, cacheEverything: true }
@@ -274,15 +343,24 @@ async function checkTikTokLive(username) {
 // Fester Verify Code pro IP-Adresse. Die IP selbst wird nicht gespeichert.
 async function codeForIp(request, env) {
   let ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
-  if (ip.includes(':')) { // IPv6: nur das Netz (/64), der Rest wechselt ständig
+
+  if (ip.includes(':')) {
     const [head, tail] = ip.split('::');
-    const a = head ? head.split(':') : [], b = tail ? tail.split(':') : [];
-    const full = tail === undefined ? a : [...a, ...Array(8 - a.length - b.length).fill('0'), ...b];
+    const a = head ? head.split(':') : [];
+    const b = tail ? tail.split(':') : [];
+    const full = tail === undefined
+      ? a
+      : [...a, ...Array(8 - a.length - b.length).fill('0'), ...b];
+
     ip = full.slice(0, 4).map(x => parseInt(x, 16).toString(16)).join(':');
   }
+
   const secret = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT).private_key;
-  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+
   const hash = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip)));
+
   return Array.from(hash.slice(0, 10), x => ABC[x % ABC.length]).join('');
 }
 
@@ -290,136 +368,201 @@ export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
     const allowedOrigin = 'https://legitdice.com';
-    const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
-    if (origin === allowedOrigin) {
-      headers['Access-Control-Allow-Origin'] = allowedOrigin;
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
-      headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
-    }
-    const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
-    if (origin !== allowedOrigin) return reply({ error: 'Origin nicht erlaubt' }, 403);
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-
     const url = new URL(request.url);
+    const isAdminPath = url.pathname === '/admin' || url.pathname.startsWith('/admin/');
+    const isAdminRequestOriginAllowed = isAdminPath && (!origin || origin === url.origin);
+    const originAllowed = origin === allowedOrigin || isAdminRequestOriginAllowed;
+
+    const headers = {
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      Vary: 'Origin'
+    };
+
+    if (origin === allowedOrigin || isAdminRequestOriginAllowed) {
+      headers['Access-Control-Allow-Origin'] = origin;
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type, X-Admin-Password, Authorization';
+    }
+
+    const reply = (body, status = 200) =>
+      new Response(JSON.stringify(body), { status, headers });
+
+    if (request.method === 'OPTIONS') {
+      if (!originAllowed) return reply({ error: 'Origin nicht erlaubt' }, 403);
+      return new Response(null, { status: 204, headers });
+    }
+
+    if (!originAllowed)
+      return reply({ error: 'Origin nicht erlaubt' }, 403);
+
     try {
-      if (url.pathname === '/geo') return reply({ country: request.cf?.country || '' });
-      if (url.pathname.startsWith('/admin/')) {
-        if (origin !== allowedOrigin) return reply({ error: 'Origin nicht erlaubt' }, 403);
-        if (url.pathname === '/admin/login' && request.method === 'POST') {
-          if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 20) {
-            return reply({ error: 'ADMIN_PASSWORD fehlt oder ist zu kurz (mindestens 20 Zeichen).' }, 503);
+      if (url.pathname === '/admin' && request.method === 'GET') {
+        return new Response(adminPage(), {
+          status: 200,
+          headers: {
+            'Content-Type': 'text/html; charset=utf-8',
+            'Cache-Control': 'no-store',
+            'X-Content-Type-Options': 'nosniff'
           }
-          const body = await request.json().catch(() => ({}));
-          if (typeof body.password !== 'string' || body.password.length > 256 || !sameSecret(body.password, env.ADMIN_PASSWORD)) {
-            return reply({ error: 'Passwort falsch.' }, 401);
-          }
-          return reply({ token: await createAdminToken(env), expiresIn: ADMIN_TOKEN_TTL_MS });
-        }
-        if (!['GET', 'POST', 'DELETE'].includes(request.method)) return reply({ error: 'Methode nicht erlaubt' }, 405);
-        if (!(await validAdminRequest(request, env))) return reply({ error: 'Admin-Anmeldung abgelaufen. Bitte erneut anmelden.' }, 401);
-        if (url.pathname === '/admin/bans' && request.method === 'GET') {
-          const bans = await db(env, 'bannedCodes');
-          const entries = Object.entries(bans || {}).filter(([code]) => /^[A-Za-z0-9]{10}$/.test(code))
-            .map(([code, value]) => ({ code, createdAt: Number(value?.createdAt) || null }))
-            .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
-          return reply({ bans: entries });
-        }
-        if (url.pathname === '/admin/ban' && request.method === 'POST') {
-          const body = await request.json().catch(() => ({}));
-          if (typeof body.code !== 'string' || !/^[A-Za-z0-9]{10}$/.test(body.code)) {
-            return reply({ error: 'Verify Code muss aus 10 Buchstaben oder Zahlen bestehen.' }, 400);
-          }
-          await db(env, 'bannedCodes/' + body.code, { method: 'PUT', body: JSON.stringify({ createdAt: Date.now() }) });
-          return reply({ ok: true });
-        }
-        if (url.pathname === '/admin/unban' && request.method === 'POST') {
-          const body = await request.json().catch(() => ({}));
-          if (typeof body.code !== 'string' || !/^[A-Za-z0-9]{10}$/.test(body.code)) {
-            return reply({ error: 'Verify Code muss aus 10 Buchstaben oder Zahlen bestehen.' }, 400);
-          }
-          await db(env, 'bannedCodes/' + body.code, { method: 'DELETE' });
-          return reply({ ok: true });
-        }
-        if (url.pathname === '/admin/settings' && ['GET', 'POST'].includes(request.method)) {
-          const code = url.searchParams.get('code') || 'default';
-          if (code !== 'default' && !/^[A-Za-z0-9]{10}$/.test(code)) {
-            return reply({ error: 'Verify Code muss genau 10 Buchstaben oder Zahlen enthalten.' }, 400);
-          }
-          const path = SETTINGS_PATH + '/' + code;
-          if (request.method === 'GET') {
-            return reply({ code, settings: cleanSettings(await db(env, path) || {}) });
-          }
-          const body = await request.json().catch(() => null);
-          if (!body || !Array.isArray(body.enabled)) return reply({ error: 'Ungültige Einstellungen.' }, 400);
-          const settings = cleanSettings(body);
-          await db(env, path, {
-            method: 'PUT',
-            body: JSON.stringify({ ...settings, updatedAt: Date.now() })
-          });
-          return reply({ ok: true, code, settings });
-        }
-        if (url.pathname === '/admin/top-streamers' && request.method === 'GET') {
-          const stored = await db(env, TOP_STREAMERS_PATH) || {};
-          const streamers = Object.entries(stored)
-            .map(([id, value]) => cleanStreamer(id, value))
-            .filter(Boolean)
-            .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
-          return reply({ streamers });
-        }
-        if (url.pathname === '/admin/top-streamer' && request.method === 'POST') {
-          const body = await request.json().catch(() => ({}));
-          const name = typeof body.name === 'string' ? body.name.trim() : '';
-          const username = normalizeTikTokUsername(body.tiktok);
-          if (!name || name.length > 40) return reply({ error: 'Der Name muss 1 bis 40 Zeichen lang sein.' }, 400);
-          if (!username) return reply({ error: 'Bitte einen gültigen TikTok-Link oder @Namen eintragen.' }, 400);
-
-          const id = body.id == null || body.id === '' ? crypto.randomUUID() : body.id;
-          if (!validStreamerId(id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
-          const existing = body.id ? await db(env, TOP_STREAMERS_PATH + '/' + id) : null;
-          const imageDataUrl = typeof body.imageDataUrl === 'string' ? body.imageDataUrl : '';
-          const imageUrl = typeof body.imageUrl === 'string' ? body.imageUrl.trim() : '';
-
-          let storedImageDataUrl = '';
-          let storedImageUrl = '';
-          if (imageDataUrl) {
-            if (!validImageDataUrl(imageDataUrl)) {
-              return reply({ error: 'Das Profilbild muss JPG, PNG oder WebP sein und darf höchstens 350 KB enthalten.' }, 400);
-            }
-            storedImageDataUrl = imageDataUrl;
-          } else if (imageUrl) {
-            if (!validImageUrl(imageUrl)) return reply({ error: 'Die Profilbild-URL muss eine gültige HTTPS-Adresse sein.' }, 400);
-            storedImageUrl = imageUrl;
-          } else if (existing) {
-            storedImageDataUrl = validImageDataUrl(existing.imageDataUrl) ? existing.imageDataUrl : '';
-            storedImageUrl = !storedImageDataUrl && validImageUrl(existing.imageUrl) ? existing.imageUrl : '';
-          }
-          if (!storedImageDataUrl && !storedImageUrl) {
-            return reply({ error: 'Bitte ein Profilbild hochladen oder eine HTTPS-Bildadresse eintragen.' }, 400);
-          }
-
-          const now = Date.now();
-          const record = {
-            id,
-            name,
-            username,
-            imageUrl: storedImageUrl,
-            imageDataUrl: storedImageDataUrl,
-            createdAt: Number(existing?.createdAt) || now,
-            updatedAt: now
-          };
-          await db(env, TOP_STREAMERS_PATH + '/' + id, {
-            method: 'PUT',
-            body: JSON.stringify(record)
-          });
-          return reply({ ok: true, streamer: cleanStreamer(id, record) });
-        }
-        if (url.pathname === '/admin/top-streamer' && request.method === 'DELETE') {
-          const body = await request.json().catch(() => ({}));
-          if (!validStreamerId(body.id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
-          await db(env, TOP_STREAMERS_PATH + '/' + body.id, { method: 'DELETE' });
-          return reply({ ok: true });
-        }
+        });
       }
+
+      if (url.pathname === '/admin/login' && request.method === 'POST') {
+        if (!env.ADMIN_PASSWORD)
+          return reply({ error: 'ADMIN_PASSWORD ist nicht konfiguriert.' }, 503);
+
+        const body = await request.json().catch(() => null);
+        if (!body || typeof body.password !== 'string')
+          return reply({ error: 'Ungültige Anfrage.' }, 400);
+        if (!safeEqual(body.password, env.ADMIN_PASSWORD))
+          return reply({ error: 'Passwort falsch.' }, 401);
+
+        return reply({ token: await createAdminToken(env) });
+      }
+
+      if (url.pathname === '/admin/bans' && request.method === 'GET') {
+        if (!await adminTokenAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+
+        const stored = await db(env, BANS_PATH) || {};
+        const bans = Object.entries(stored)
+          .filter(([code]) => validVerifyCode(code))
+          .map(([code, value]) => ({ code, createdAt: Number(value?.createdAt) || null }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        return reply({ bans });
+      }
+
+      if (url.pathname === '/admin/ban' && request.method === 'POST') {
+        if (!await adminTokenAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+
+        const body = await request.json().catch(() => null);
+        const code = typeof body?.code === 'string' ? body.code.trim() : '';
+        if (!validVerifyCode(code))
+          return reply({ error: 'Ungültiger Verify Code.' }, 400);
+
+        await db(env, BANS_PATH + '/' + code, {
+          method: 'PUT',
+          body: JSON.stringify({ createdAt: Date.now() })
+        });
+        return reply({ ok: true, code });
+      }
+
+      if (url.pathname === '/admin/unban' && request.method === 'POST') {
+        if (!await adminTokenAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+
+        const body = await request.json().catch(() => null);
+        const code = typeof body?.code === 'string' ? body.code.trim() : '';
+        if (!validVerifyCode(code))
+          return reply({ error: 'Ungültiger Verify Code.' }, 400);
+
+        await db(env, BANS_PATH + '/' + code, { method: 'DELETE' });
+        return reply({ ok: true, code });
+      }
+
+      if (url.pathname === '/admin/settings' && ['GET', 'POST'].includes(request.method)) {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Passwort falsch oder ADMIN_PASSWORD nicht konfiguriert.' }, 401);
+
+        const code = url.searchParams.get('code') || 'default';
+
+        if (code !== 'default' && !validVerifyCode(code))
+          return reply({ error: 'Ungültiger Verify Code.' }, 400);
+
+        const path = SETTINGS_PATH + '/' + code;
+
+        if (request.method === 'GET') {
+          return reply({ code, settings: cleanSettings(await db(env, path) || {}) });
+        }
+
+        const body = await request.json().catch(() => null);
+        if (!body || !Array.isArray(body.enabled))
+          return reply({ error: 'Ungültige Einstellungen.' }, 400);
+
+        const settings = cleanSettings(body);
+
+        await db(env, path, {
+          method: 'PUT',
+          body: JSON.stringify({ ...settings, updatedAt: Date.now() })
+        });
+
+        return reply({ ok: true, code, settings });
+      }
+
+      if (url.pathname === '/admin/top-streamers' && request.method === 'GET') {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+        const stored = await db(env, TOP_STREAMERS_PATH) || {};
+        const streamers = Object.entries(stored)
+          .map(([id, value]) => cleanStreamer(id, value))
+          .filter(Boolean)
+          .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
+        return reply({ streamers });
+      }
+
+      if (url.pathname === '/admin/top-streamer' && request.method === 'POST') {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+
+        const body = await request.json().catch(() => null);
+        const name = typeof body?.name === 'string' ? body.name.trim() : '';
+        const username = normalizeTikTokUsername(body?.tiktok);
+        if (!name || name.length > 40)
+          return reply({ error: 'Der Name muss 1 bis 40 Zeichen lang sein.' }, 400);
+        if (!username)
+          return reply({ error: 'Bitte einen gültigen TikTok-Link oder @Namen eintragen.' }, 400);
+
+        const id = body?.id == null || body.id === '' ? crypto.randomUUID() : body.id;
+        if (!validStreamerId(id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
+        const existing = body?.id ? await db(env, TOP_STREAMERS_PATH + '/' + id) : null;
+        const imageDataUrl = typeof body?.imageDataUrl === 'string' ? body.imageDataUrl : '';
+        const imageUrl = typeof body?.imageUrl === 'string' ? body.imageUrl.trim() : '';
+
+        let storedImageDataUrl = '';
+        let storedImageUrl = '';
+        if (imageDataUrl) {
+          if (!validImageDataUrl(imageDataUrl))
+            return reply({ error: 'Das Profilbild muss JPG, PNG oder WebP sein und darf höchstens 350 KB enthalten.' }, 400);
+          storedImageDataUrl = imageDataUrl;
+        } else if (imageUrl) {
+          if (!validImageUrl(imageUrl))
+            return reply({ error: 'Die Profilbild-URL muss eine gültige HTTPS-Adresse sein.' }, 400);
+          storedImageUrl = imageUrl;
+        } else if (existing) {
+          storedImageDataUrl = validImageDataUrl(existing.imageDataUrl) ? existing.imageDataUrl : '';
+          storedImageUrl = !storedImageDataUrl && validImageUrl(existing.imageUrl) ? existing.imageUrl : '';
+        }
+        if (!storedImageDataUrl && !storedImageUrl)
+          return reply({ error: 'Bitte ein Profilbild hochladen oder eine HTTPS-Bildadresse eintragen.' }, 400);
+
+        const now = Date.now();
+        const record = {
+          id,
+          name,
+          username,
+          imageUrl: storedImageUrl,
+          imageDataUrl: storedImageDataUrl,
+          createdAt: Number(existing?.createdAt) || now,
+          updatedAt: now
+        };
+        await db(env, TOP_STREAMERS_PATH + '/' + id, {
+          method: 'PUT',
+          body: JSON.stringify(record)
+        });
+        return reply({ ok: true, streamer: cleanStreamer(id, record) });
+      }
+
+      if (url.pathname === '/admin/top-streamer' && request.method === 'DELETE') {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+        const body = await request.json().catch(() => null);
+        if (!validStreamerId(body?.id)) return reply({ error: 'Ungültige Streamer-ID.' }, 400);
+        await db(env, TOP_STREAMERS_PATH + '/' + body.id, { method: 'DELETE' });
+        return reply({ ok: true });
+      }
+
       if (url.pathname === '/top-streamers' && request.method === 'GET') {
         const stored = await db(env, TOP_STREAMERS_PATH) || {};
         const streamers = Object.entries(stored)
@@ -431,31 +574,54 @@ export default {
           streamers: streamers.map((streamer, index) => ({ ...streamer, live: liveStates[index] }))
         });
       }
+
+      if (url.pathname === '/geo')
+        return reply({ country: request.cf?.country || '' });
+
       if (url.pathname === '/presence' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
-        if (!validPresenceId(body.id)) return reply({ error: 'Ungültige Sitzungs-ID' }, 400);
+
+        if (!validPresenceId(body.id))
+          return reply({ error: 'Ungültige Sitzungs-ID' }, 400);
+
         const now = Date.now();
+
         await db(env, 'activeCounter/' + body.id, {
           method: 'PUT',
           body: JSON.stringify({ expiresAt: now + PRESENCE_TTL_MS })
         });
-        const code = await codeForIp(request, env);
-        const banned = !!(await db(env, 'bannedCodes/' + code));
-        return reply({ online: await onlineCount(env, now), banned });
+
+        return reply({ online: await onlineCount(env, now) });
       }
+
       if (url.pathname === '/presence/leave' && request.method === 'POST') {
         const id = url.searchParams.get('id');
-        if (!validPresenceId(id)) return reply({ error: 'Ungültige Sitzungs-ID' }, 400);
+
+        if (!validPresenceId(id))
+          return reply({ error: 'Ungültige Sitzungs-ID' }, 400);
+
         await db(env, 'activeCounter/' + id, { method: 'DELETE' });
         return reply({ ok: true });
       }
+
       if (url.pathname === '/roll' && request.method === 'POST') {
         const body = await request.json().catch(() => ({}));
-        if (!['color', 'coinflip', 'battle'].includes(body.mode)) return reply({ error: 'Ungültige Anfrage' }, 400);
-        const count = body.mode === 'coinflip' ? 1 : Math.max(1, Math.min(6, Math.floor(Number(body.count)) || 1));
+
+        if (!['color', 'coinflip', 'battle'].includes(body.mode))
+          return reply({ error: 'Ungültige Anfrage' }, 400);
+
+        const count = body.mode === 'coinflip'
+          ? 1
+          : Math.max(1, Math.min(6, Math.floor(Number(body.count)) || 1));
+
         const id = await codeForIp(request, env);
-        if (await db(env, 'bannedCodes/' + id)) return reply({ error: 'Dieser Verify Code ist gesperrt.', code: 'banned' }, 403);
+
+        if (await db(env, BANS_PATH + '/' + id))
+          return reply({ error: 'Dieser Verify Code wurde gesperrt.', code: 'BANNED' }, 403);
+
+        // Rate Limit: ein erfolgreicher Wurf alle 3 Sekunden pro Verify Code.
         const rate = await checkRollRateLimit(env, id);
+
         if (!rate.allowed) {
           return reply({
             error: 'Bitte warte 3 Sekunden zwischen zwei Würfen.',
@@ -463,31 +629,56 @@ export default {
             retryAfterMs: rate.retryAfterMs
           }, 429);
         }
+
         let results;
+
         if (body.mode === 'coinflip') {
           results = Array.from({ length: count }, () => COIN[randomIndex(COIN.length)]);
         } else {
           const settings = await readColorSettings(env, id);
-          results = Array.from({ length: count }, () => settings.enabled[randomIndex(settings.enabled.length)]);
-          if (settings.guaranteed) results[randomIndex(count)] = settings.guaranteed;
+          const items = settings.enabled;
+
+          results = Array.from({ length: count }, () => items[randomIndex(items.length)]);
+
+          if (settings.guaranteed)
+            results[randomIndex(count)] = settings.guaranteed;
         }
+
         const roll = { t: Date.now(), mode: body.mode, results };
-        // Erst speichern, dann ausliefern: kein Ergebnis ohne Eintrag.
+
+        // Erst speichern, dann ausliefern.
         const key = roll.t + '_' + randomIndex(1000000);
-        await db(env, 'history/' + id + '/' + key, { method: 'PUT', body: JSON.stringify(roll) });
+
+        await db(env, 'history/' + id + '/' + key, {
+          method: 'PUT',
+          body: JSON.stringify(roll)
+        });
+
         return reply({ id, ...roll });
       }
+
       if (url.pathname === '/history' && request.method === 'GET') {
-        // Ohne ?id= kommt der eigene Code (aus der IP-Adresse).
         const asked = url.searchParams.get('id');
         const id = asked ?? await codeForIp(request, env);
-        if (!/^[A-Za-z0-9]{10}$/.test(id)) return reply({ error: 'Ungültiger Verify Code' }, 400);
-        const data = await db(env, 'history/' + id, {}, '?orderBy=%22%24key%22&limitToLast=60');
-        // Würfe erst nach 10 Sekunden listen, damit die Liste der Animation nicht vorgreift.
-        const rolls = Object.values(data || {}).filter(r => asked === null || r.t <= Date.now() - 10000); // eigener Verlauf sofort
-        return reply({ id, rolls: rolls.sort((a, b) => b.t - a.t).slice(0, 50) });
+
+        if (!/^[A-Za-z0-9]{10}$/.test(id))
+          return reply({ error: 'Ungültiger Verify Code' }, 400);
+
+        const data = await db(env, 'history/' + id, {},
+          '?orderBy=%22%24key%22&limitToLast=60');
+
+        const rolls = Object.values(data || {}).filter(
+          r => asked === null || r.t <= Date.now() - 10000
+        );
+
+        return reply({
+          id,
+          rolls: rolls.sort((a, b) => b.t - a.t).slice(0, 50)
+        });
       }
+
       return reply({ error: 'Nicht gefunden' }, 404);
+
     } catch (error) {
       console.error(error);
       return reply({ error: 'Serverfehler' }, 500);
