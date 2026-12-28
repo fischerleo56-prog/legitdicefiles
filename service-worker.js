@@ -1,5 +1,5 @@
 // Legit Dice service worker - v5: remove old cached countdown/site assets.
-const CACHE_NAME = 'legit-dice-shell-v7';
+const CACHE_NAME = 'legit-dice-shell-v8';
 const APP_SHELL = ['/', '/index.html', '/manifest.json'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -24,7 +24,11 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   event.respondWith((async () => {
     try {
-      const response = await fetch(request, { cache: 'no-store' });
+      // CSS und JS bekommen jede Minute eine neue Adresse, damit kein Zwischenspeicher alte Dateien liefert.
+      const fresh = /\.(css|js)$/.test(url.pathname)
+        ? url.pathname + (url.search ? url.search + '&' : '?') + 'fresh=' + Math.floor(Date.now() / 60000)
+        : request;
+      const response = await fetch(fresh, { cache: 'no-store' });
       if (response && response.ok && (request.mode === 'navigate' || APP_SHELL.includes(url.pathname))) {
         const cache = await caches.open(CACHE_NAME);
         await cache.put(request, response.clone());
