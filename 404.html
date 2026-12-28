@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="description" content="Diese Seite wurde nicht gefunden. Zurück zu Legit Dice.">
+<meta name="description" content="This page could not be found. Return to Legit Dice.">
 <meta name="theme-color" content="#0752a8">
 <title>404 – Legit Dice</title>
 <link rel="icon" href="/favicon.png">
@@ -38,30 +38,22 @@ button{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.5);co
 </head>
 <body>
 <main>
-  <a class="logo-link" href="/" aria-label="Legit Dice Startseite"><img class="logo" id="logo" src="/logo.png" alt="Legit Dice"></a>
+  <a class="logo-link" href="/" aria-label="Legit Dice homepage"><img class="logo" id="logo" src="/logo.png" alt="Legit Dice"></a>
   <section class="box" aria-labelledby="title">
     <div class="dice" role="img" aria-label="404">
       <div class="die" style="background:#ffa500">4</div>
       <div class="die" style="background:#800080">0</div>
       <div class="die" style="background:#f00">4</div>
     </div>
-    <h1 id="title">Daneben gewürfelt!</h1>
+    <h1 id="title">Bad roll!</h1>
     <p id="text"></p>
-    <a class="home" id="home" href="/">Zurück zum Spiel</a>
-    <button id="again" type="button">Nochmal würfeln</button>
+    <a class="home" id="home" href="/">Back to the game</a>
+    <button id="again" type="button">Roll again</button>
   </section>
 </main>
 <script>
-const en = !navigator.language.toLowerCase().startsWith('de');
 const $ = id => document.getElementById(id);
-$('text').textContent = (en ? 'There is no page at ' : 'Unter dieser Adresse gibt es keine Seite: ') + location.pathname;
-if (en) {
-  document.documentElement.lang = 'en';
-  $('title').textContent = 'Bad roll!';
-  $('home').textContent = 'Back to the game';
-  $('again').textContent = 'Roll again';
-  $('logo').alt = 'Legit Dice';
-}
+$('text').textContent = 'There is no page at ' + location.pathname;
 
 // Keep the 404 page in sync with the theme selected on the main game page.
 const BG = {
