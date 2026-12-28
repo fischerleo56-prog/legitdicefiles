@@ -17,11 +17,16 @@
   const streamerImageUrl = $('streamer-image-url');
   const streamerPreview = $('streamer-preview');
   const streamerCancel = $('streamer-cancel');
+  const streamerPosition = $('streamer-position');
+  const streamerPositionMessage = $('streamer-position-message');
   let token = '';
   let uploadedImageDataUrl = '';
   let streamers = [];
 
   async function request(path, options = {}) {
+    if (window.location.protocol === 'file:') {
+      throw new Error('Bitte öffne https://legitdice.com/admin.html. Der Worker blockiert lokal geöffnete HTML-Dateien.');
+    }
     const headers = new Headers(options.headers || {});
     if (options.body) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -52,6 +57,11 @@
     loginPanel.hidden = true;
     adminPanel.hidden = false;
     loginMessage.textContent = '';
+  }
+
+  if (window.location.protocol === 'file:') {
+    loginMessage.textContent = 'Bitte öffne https://legitdice.com/admin.html. Lokal geöffnete Dateien dürfen den Worker nicht anfragen.';
+    $('login-button').disabled = true;
   }
 
   function renderBans(bans) {
@@ -234,6 +244,36 @@
     streamerList.appendChild(loading);
     const data = await request('/admin/top-streamers');
     renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
+    try {
+      const positionData = await request('/admin/top-streamer-settings');
+      streamerPosition.value = ['left', 'right', 'both'].includes(positionData.position)
+        ? positionData.position
+        : 'left';
+      streamerPositionMessage.textContent = '';
+    } catch (error) {
+      if (error.status === 401) throw error;
+      streamerPosition.value = 'left';
+      streamerPositionMessage.textContent = 'Positionswahl wird verfügbar, sobald der Worker aktualisiert ist.';
+    }
+  }
+
+  async function saveStreamerPosition() {
+    const button = $('streamer-position-save');
+    button.disabled = true;
+    streamerPositionMessage.textContent = '';
+    try {
+      const data = await request('/admin/top-streamer-settings', {
+        method: 'POST',
+        body: JSON.stringify({ position: streamerPosition.value })
+      });
+      streamerPosition.value = data.position;
+      streamerPositionMessage.textContent = 'Position gespeichert.';
+    } catch (error) {
+      if (error.status === 401) return showLogin(error.message);
+      streamerPositionMessage.textContent = error.message;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   streamerImageFile.addEventListener('change', async () => {
@@ -286,6 +326,7 @@
   });
 
   streamerCancel.addEventListener('click', clearStreamerForm);
+  $('streamer-position-save').addEventListener('click', saveStreamerPosition);
 
   $('login-form').addEventListener('submit', async event => {
     event.preventDefault();

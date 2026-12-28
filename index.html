@@ -18,7 +18,7 @@
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&amp;display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="main.css?v=20261226">
-<link rel="stylesheet" href="top-streamer.css?v=20261228">
+<link rel="stylesheet" href="top-streamer.css?v=20261228-position">
 </meta>
 <link rel="stylesheet" href="stream-button.css">
 <link rel="stylesheet" href="last20RollsStyle.css" id="last20RollsStyle">
@@ -98,7 +98,7 @@
 <img alt="Legit Dice Logo" class="top-logo" src="logo.png"/>
 </header>
 <div class="layout-row">
-<div class="side-box" id="topStreamerBox">
+<div class="side-box top-streamer-sidebox" id="topStreamerBox">
 <div class="side-content top-streamer-panel">
 <div class="top-streamer-title">TOP STREAMER</div>
 <div aria-live="polite" class="top-streamer-list" id="topStreamerList">
@@ -192,8 +192,17 @@
             </div>
 </div>
 </div>
-<div class="side-box">
-<div class="side-content"></div>
+<div class="side-box top-streamer-sidebox" hidden id="topStreamerBoxRight">
+<div class="side-content top-streamer-panel">
+<div class="top-streamer-title">TOP STREAMER</div>
+<div aria-live="polite" class="top-streamer-list" id="topStreamerListRight">
+  <p class="top-streamer-empty">Lade Top-Streamer …</p>
+</div>
+<button class="get-listed-btn" type="button">
+  <span aria-hidden="true" class="get-listed-plus">+</span>
+  <span class="get-listed-label">GET LISTED HERE</span>
+</button>
+</div>
 </div>
 </div>
 <div class="last20-rolls" id="last20Rolls">
@@ -214,7 +223,7 @@
 <script src="listed-popup-script.js" id="listed-popup-script"></script>
 <script src="config.js"></script>
 <script src="worker-client.js?v=20261227-online-no-admin"></script>
-<script src="top-streamer.js?v=20261228"></script>
+<script src="top-streamer.js?v=20261228-position"></script>
 <script src="game-main.js?v=ip-20261227"></script>
 <span class="od-user-box-name" id="od-user-box-name"></span>
 <link rel="stylesheet" href="rollCounterStyle.css" id="rollCounterStyle">

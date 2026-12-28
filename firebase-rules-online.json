@@ -10,6 +10,7 @@
     "history": { ".read": false, ".write": false },
     "colorSettings": { ".read": false, ".write": false },
     "topStreamers": { ".read": false, ".write": false },
+    "topStreamerSettings": { ".read": false, ".write": false },
     "animationTrigger": { ".read": true, ".write": true },
     "dragons": { ".read": true, ".write": true },
     "dragonsAnimationTrigger": { ".read": true, ".write": true },

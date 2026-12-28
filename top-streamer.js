@@ -1,11 +1,23 @@
 (function(){
   "use strict";
 
-  const list = document.getElementById("topStreamerList");
-  if(!list || !window.LEGIT_WORKER_URL) return;
+  const lists = Array.from(document.querySelectorAll(".top-streamer-list"));
+  const boxes = Array.from(document.querySelectorAll(".top-streamer-sidebox"));
+  if(!lists.length || !boxes.length || !window.LEGIT_WORKER_URL) return;
 
   const liveStates = new Map();
   let busy = false;
+
+  function applyPosition(position){
+    const selected = ["left", "right", "both"].includes(position) ? position : "left";
+    boxes.forEach(function(box, index){
+      box.hidden = selected === "both"
+        ? false
+        : selected === "left"
+          ? index !== 0
+          : index !== 1;
+    });
+  }
 
   function makeCard(streamer){
     const id = String(streamer.id || "");
@@ -44,13 +56,28 @@
     copy.append(name, handle);
     card.append(avatarWrap, copy);
 
-    if(typeof streamer.live === "boolean"){
-      liveStates.set(id, streamer.live);
-    }
-    if(liveStates.get(id) === true){
-      card.classList.add("top-streamer-card-live");
-    }
+    if(typeof streamer.live === "boolean") liveStates.set(id, streamer.live);
+    if(liveStates.get(id) === true) card.classList.add("top-streamer-card-live");
     return card;
+  }
+
+  function renderStreamers(streamers){
+    const currentIds = new Set(streamers.map(function(item){ return String(item.id || ""); }));
+    Array.from(liveStates.keys()).forEach(function(id){
+      if(!currentIds.has(id)) liveStates.delete(id);
+    });
+
+    lists.forEach(function(list){
+      list.replaceChildren();
+      if(!streamers.length){
+        const empty = document.createElement("p");
+        empty.className = "top-streamer-empty";
+        empty.textContent = "Noch keine Top-Streamer eingetragen.";
+        list.appendChild(empty);
+        return;
+      }
+      streamers.forEach(function(streamer){ list.appendChild(makeCard(streamer)); });
+    });
   }
 
   async function load(){
@@ -66,35 +93,24 @@
       const data = await response.json().catch(function(){ return {}; });
       if(!response.ok) throw new Error(data.error || "Server " + response.status);
 
-      const streamers = Array.isArray(data.streamers) ? data.streamers : [];
-      list.replaceChildren();
-      if(!streamers.length){
-        const empty = document.createElement("p");
-        empty.className = "top-streamer-empty";
-        empty.textContent = "Noch keine Top-Streamer eingetragen.";
-        list.appendChild(empty);
-        liveStates.clear();
-        return;
-      }
-
-      const currentIds = new Set(streamers.map(function(item){ return String(item.id || ""); }));
-      Array.from(liveStates.keys()).forEach(function(id){
-        if(!currentIds.has(id)) liveStates.delete(id);
-      });
-      streamers.forEach(function(streamer){ list.appendChild(makeCard(streamer)); });
+      applyPosition(data.position);
+      renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
     }catch(error){
       console.warn("Top-Streamer konnten nicht geladen werden:", error);
-      if(!list.children.length){
+      if(lists[0] && !lists[0].children.length){
         const empty = document.createElement("p");
         empty.className = "top-streamer-empty";
         empty.textContent = "Top-Streamer sind gerade nicht erreichbar.";
-        list.appendChild(empty);
+        lists.forEach(function(list){
+          if(!list.children.length) list.appendChild(empty.cloneNode(true));
+        });
       }
     }finally{
       busy = false;
     }
   }
 
+  applyPosition("left");
   load();
   window.setInterval(load, 30000);
   document.addEventListener("visibilitychange", function(){

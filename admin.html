@@ -22,6 +22,10 @@
     .streamer-edit{background:#318cf5;color:#fff}
     .streamer-status{min-height:22px;margin:12px 0 0;color:#ffb5b5}
     .streamer-empty{color:rgba(255,255,255,.68);margin:14px 0 0}
+    .streamer-position-row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+    .streamer-position-field{flex:1;min-width:220px}
+    .streamer-position-field select{width:100%;min-height:46px;padding:11px 13px;border:1px solid rgba(255,255,255,.25);border-radius:10px;background:#0a1424;color:#fff;font:inherit}
+    .streamer-position-message{min-height:20px;margin:8px 0 0;color:rgba(255,255,255,.7);font-size:13px}
     @media(max-width:480px){.streamer-row{align-items:flex-start;flex-wrap:wrap}.streamer-row-actions{width:100%}.streamer-row-actions button{flex:1}}
   </style>
 </head>
@@ -63,6 +67,20 @@
       <section class="section-gap" id="top-streamer-admin">
         <h2>Top-Streamer verwalten</h2>
         <p class="muted">Name, Profilbild und TikTok-Profil eintragen. Das Bild kann als Datei hochgeladen oder über eine HTTPS-URL gesetzt werden.</p>
+        <div class="section-gap">
+          <label for="streamer-position">Position auf der Website</label>
+          <div class="streamer-position-row">
+            <div class="streamer-position-field">
+              <select id="streamer-position">
+                <option value="left">Links</option>
+                <option value="right">Rechts</option>
+                <option value="both">Beide Seiten</option>
+              </select>
+            </div>
+            <button class="logout" id="streamer-position-save" type="button">Position speichern</button>
+          </div>
+          <p class="streamer-position-message" id="streamer-position-message" role="status"></p>
+        </div>
         <form id="streamer-form">
           <input id="streamer-id" type="hidden">
           <div>
@@ -93,6 +111,6 @@
     </section>
   </main>
   <script src="/config.js"></script>
-  <script src="/admin-panel.js?v=20261228"></script>
+  <script src="/admin-panel.js?v=20261228-position"></script>
 </body>
 </html>

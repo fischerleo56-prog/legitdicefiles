@@ -264,6 +264,7 @@ async function adminAccessAuthorized(request, env) {
 }
 
 const TOP_STREAMERS_PATH = 'topStreamers';
+const TOP_STREAMER_SETTINGS_PATH = 'topStreamerSettings';
 const validStreamerId = id => typeof id === 'string' &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
 
@@ -502,6 +503,28 @@ export default {
         return reply({ streamers });
       }
 
+      if (url.pathname === '/admin/top-streamer-settings' && request.method === 'GET') {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+        const stored = await db(env, TOP_STREAMER_SETTINGS_PATH) || {};
+        const position = ['left', 'right', 'both'].includes(stored.position) ? stored.position : 'left';
+        return reply({ position });
+      }
+
+      if (url.pathname === '/admin/top-streamer-settings' && request.method === 'POST') {
+        if (!await adminAccessAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+        const body = await request.json().catch(() => null);
+        if (!body || !['left', 'right', 'both'].includes(body.position))
+          return reply({ error: 'Position muss links, rechts oder beidseitig sein.' }, 400);
+        const settings = { position: body.position, updatedAt: Date.now() };
+        await db(env, TOP_STREAMER_SETTINGS_PATH, {
+          method: 'PUT',
+          body: JSON.stringify(settings)
+        });
+        return reply({ ok: true, position: settings.position });
+      }
+
       if (url.pathname === '/admin/top-streamer' && request.method === 'POST') {
         if (!await adminAccessAuthorized(request, env))
           return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
@@ -565,12 +588,17 @@ export default {
 
       if (url.pathname === '/top-streamers' && request.method === 'GET') {
         const stored = await db(env, TOP_STREAMERS_PATH) || {};
+        const storedSettings = await db(env, TOP_STREAMER_SETTINGS_PATH) || {};
+        const position = ['left', 'right', 'both'].includes(storedSettings.position)
+          ? storedSettings.position
+          : 'left';
         const streamers = Object.entries(stored)
           .map(([id, value]) => cleanStreamer(id, value))
           .filter(Boolean)
           .sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
         const liveStates = await Promise.all(streamers.map(streamer => checkTikTokLive(streamer.username)));
         return reply({
+          position,
           streamers: streamers.map((streamer, index) => ({ ...streamer, live: liveStates[index] }))
         });
       }

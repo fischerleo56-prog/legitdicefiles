@@ -2,7 +2,7 @@
   min-width:0;
   padding:12px!important;
 }
-#topStreamerBox{height:420px;min-height:420px}
+#topStreamerBox,#topStreamerBoxRight{height:420px;min-height:420px}
 .top-streamer-title{
   margin:0 0 10px;
   color:#fff;
@@ -123,7 +123,7 @@ a.stream-btn.top-streamer-card:hover{
   font-size:30px;
 }
 @media(max-width:1100px){
-  #topStreamerBox{height:auto;min-height:420px}
+  #topStreamerBox,#topStreamerBoxRight{height:auto;min-height:420px}
   .top-streamer-panel{width:100%;max-width:520px}
   .top-streamer-list{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 }
