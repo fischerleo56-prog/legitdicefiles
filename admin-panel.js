@@ -17,10 +17,6 @@
   const streamerImageUrl = $('streamer-image-url');
   const streamerPreview = $('streamer-preview');
   const streamerCancel = $('streamer-cancel');
-  const colorSettingsCode = $('color-settings-code');
-  const colorSettingsMessage = $('color-settings-message');
-  const colorSettingsColors = $('color-settings-colors');
-  const colorGuaranteed = $('color-guaranteed');
   let token = '';
   let uploadedImageDataUrl = '';
   let streamers = [];
@@ -240,56 +236,6 @@
     renderStreamers(Array.isArray(data.streamers) ? data.streamers : []);
   }
 
-  function getColorSettingsCode() {
-    const code = colorSettingsCode.value.trim();
-    if (code && !/^[A-Za-z0-9]{10}$/.test(code)) {
-      throw new Error('Verify Code muss genau 10 Buchstaben oder Zahlen enthalten.');
-    }
-    return code;
-  }
-
-  async function loadColorSettings() {
-    try {
-      colorSettingsMessage.textContent = 'Lade Farbeinstellungen …';
-      const code = getColorSettingsCode();
-      const data = await request('/admin/settings' + (code ? '?code=' + encodeURIComponent(code) : ''));
-      const settings = data.settings || {};
-      colorSettingsColors.querySelectorAll('input[type="checkbox"]').forEach(input => {
-        input.checked = Array.isArray(settings.enabled) && settings.enabled.includes(input.value);
-      });
-      colorGuaranteed.value = settings.guaranteed || '';
-      colorSettingsMessage.textContent = 'Farbeinstellungen geladen.';
-    } catch (error) {
-      if (error.status === 401) return showLogin(error.message);
-      colorSettingsMessage.textContent = error.message;
-    }
-  }
-
-  async function saveColorSettings() {
-    const button = $('color-settings-save');
-    button.disabled = true;
-    colorSettingsMessage.textContent = '';
-    try {
-      const code = getColorSettingsCode();
-      const enabled = Array.from(colorSettingsColors.querySelectorAll('input[type="checkbox"]:checked'))
-        .map(input => input.value);
-      const data = await request('/admin/settings' + (code ? '?code=' + encodeURIComponent(code) : ''), {
-        method: 'POST',
-        body: JSON.stringify({ enabled, guaranteed: colorGuaranteed.value || null })
-      });
-      colorSettingsMessage.textContent = 'Farbeinstellungen gespeichert.';
-      colorSettingsColors.querySelectorAll('input[type="checkbox"]').forEach(input => {
-        input.checked = data.settings.enabled.includes(input.value);
-      });
-      colorGuaranteed.value = data.settings.guaranteed || '';
-    } catch (error) {
-      if (error.status === 401) return showLogin(error.message);
-      colorSettingsMessage.textContent = error.message;
-    } finally {
-      button.disabled = false;
-    }
-  }
-
   streamerImageFile.addEventListener('change', async () => {
     const file = streamerImageFile.files && streamerImageFile.files[0];
     if (!file) return;
@@ -340,8 +286,6 @@
   });
 
   streamerCancel.addEventListener('click', clearStreamerForm);
-  $('color-settings-load').addEventListener('click', loadColorSettings);
-  $('color-settings-save').addEventListener('click', saveColorSettings);
 
   $('login-form').addEventListener('submit', async event => {
     event.preventDefault();
@@ -359,8 +303,7 @@
       showPanel();
       await Promise.all([
         loadBans(),
-        loadStreamers().catch(error => { streamerMessage.textContent = error.message; }),
-        loadColorSettings()
+        loadStreamers().catch(error => { streamerMessage.textContent = error.message; })
       ]);
     } catch (error) {
       loginMessage.textContent = error.message;
@@ -400,6 +343,5 @@
     showPanel();
     loadBans().catch(error => showLogin(error.message));
     loadStreamers().catch(error => { streamerMessage.textContent = error.message; });
-    loadColorSettings();
   }
 })();

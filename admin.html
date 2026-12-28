@@ -22,12 +22,6 @@
     .streamer-edit{background:#318cf5;color:#fff}
     .streamer-status{min-height:22px;margin:12px 0 0;color:#ffb5b5}
     .streamer-empty{color:rgba(255,255,255,.68);margin:14px 0 0}
-    .color-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
-    .color-option{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(255,255,255,.04)}
-    .color-option input{width:18px;min-height:18px;accent-color:#70aaff}
-    #color-guaranteed{width:100%;margin-top:7px}
-    .color-status{min-height:22px;margin:12px 0 0;color:#ffb5b5}
-    @media(max-width:480px){.color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
     @media(max-width:480px){.streamer-row{align-items:flex-start;flex-wrap:wrap}.streamer-row-actions{width:100%}.streamer-row-actions button{flex:1}}
   </style>
 </head>
@@ -66,39 +60,6 @@
         <p class="muted" id="ban-list-state">Lädt…</p>
         <div class="list" id="ban-list"></div>
       </div>
-      <section class="section-gap" id="color-settings-admin">
-        <h2>Farbsteuerung</h2>
-        <p class="muted">Leer lassen, um die Standardfarben für alle Verify Codes zu setzen. Mit einem Code gelten die Farben nur für diesen Spieler.</p>
-        <div class="row">
-          <div class="field">
-            <label for="color-settings-code">Verify Code (optional)</label>
-            <input id="color-settings-code" maxlength="10" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Leer = Standard">
-          </div>
-          <button class="logout" id="color-settings-load" type="button">Laden</button>
-        </div>
-        <div aria-label="Erlaubte Farben" class="color-grid" id="color-settings-colors">
-          <label class="color-option"><input type="checkbox" value="red" checked> Rot</label>
-          <label class="color-option"><input type="checkbox" value="orange" checked> Orange</label>
-          <label class="color-option"><input type="checkbox" value="gold" checked> Gelb</label>
-          <label class="color-option"><input type="checkbox" value="green" checked> Grün</label>
-          <label class="color-option"><input type="checkbox" value="blue" checked> Blau</label>
-          <label class="color-option"><input type="checkbox" value="purple" checked> Lila</label>
-        </div>
-        <label for="color-guaranteed">Garantierte Farbe pro Farb-Wurf</label>
-        <select id="color-guaranteed">
-          <option value="">Keine Garantie</option>
-          <option value="red">Rot</option>
-          <option value="orange">Orange</option>
-          <option value="gold">Gelb</option>
-          <option value="green">Grün</option>
-          <option value="blue">Blau</option>
-          <option value="purple">Lila</option>
-        </select>
-        <div class="row">
-          <button id="color-settings-save" type="button">Farbeinstellungen speichern</button>
-        </div>
-        <p class="color-status" id="color-settings-message" role="status"></p>
-      </section>
       <section class="section-gap" id="top-streamer-admin">
         <h2>Top-Streamer verwalten</h2>
         <p class="muted">Name, Profilbild und TikTok-Profil eintragen. Das Bild kann als Datei hochgeladen oder über eine HTTPS-URL gesetzt werden.</p>
