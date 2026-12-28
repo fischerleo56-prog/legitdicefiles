@@ -3,7 +3,7 @@
 import re, json, os
 LANGS=['de','en','fr','es','tr']
 T='''Über uns|About us|À propos|Sobre nosotros|Hakkımızda
-Legit Dice ist ein Online-Farbwürfel auf legit-dice.de. Du kannst kostenlos und ohne Download direkt im Browser würfeln, mit den Farben Rot, Orange, Gelb, Grün, Blau und Lila.|Legit Dice is an online color dice on legit-dice.de. Roll for free in your browser, no download, with red, orange, yellow, green, blue and purple.|Legit Dice est un dé de couleurs en ligne sur legit-dice.de. Lancez gratuitement dans le navigateur, sans téléchargement : rouge, orange, jaune, vert, bleu et violet.|Legit Dice es un dado de colores en línea en legit-dice.de. Tira gratis en el navegador, sin descargas: rojo, naranja, amarillo, verde, azul y morado.|Legit Dice, legit-dice.de adresinde çevrim içi bir renk zarıdır. İndirmeden, tarayıcıda ücretsiz zar at: kırmızı, turuncu, sarı, yeşil, mavi ve mor.
+Legit Dice ist ein Online-Farbwürfel auf legitdice.com. Du kannst kostenlos und ohne Download direkt im Browser würfeln, mit den Farben Rot, Orange, Gelb, Grün, Blau und Lila.|Legit Dice is an online color dice on legitdice.com. Roll for free in your browser, no download, with red, orange, yellow, green, blue and purple.|Legit Dice est un dé de couleurs en ligne sur legitdice.com. Lancez gratuitement dans le navigateur, sans téléchargement : rouge, orange, jaune, vert, bleu et violet.|Legit Dice es un dado de colores en línea en legitdice.com. Tira gratis en el navegador, sin descargas: rojo, naranja, amarillo, verde, azul y morado.|Legit Dice, legitdice.com adresinde çevrim içi bir renk zarıdır. İndirmeden, tarayıcıda ücretsiz zar at: kırmızı, turuncu, sarı, yeşil, mavi ve mor.
 So funktioniert’s|How it works|Comment ça marche|Cómo funciona|Nasıl çalışır
 Wähle beim Color Dice 1 bis 6 Würfel und klicke auf „Roll again!“. Außerdem gibt es Coinflip (Kopf oder Zahl).|In Color Dice, pick 1 to 6 dice and click “Roll again!”. There is also Coinflip (heads or tails).|Dans Color Dice, choisissez de 1 à 6 dés et cliquez sur « Relancer ». Il y a aussi Coinflip (pile ou face).|En Color Dice, elige de 1 a 6 dados y pulsa «Tirar otra vez». También hay Coinflip (cara o cruz).|Color Dice’ta 1–6 zar seç ve “Tekrar at” düğmesine bas. Ayrıca yazı tura da var.
 Fairness und Verify|Fairness and Verify|Équité et vérification|Equidad y verificación|Adalet ve doğrulama
@@ -55,7 +55,7 @@ D={l.split('|')[0]:l.split('|') for l in T.split('\n')}
 DE={'ROLL AGAIN !':'NOCHMAL WÜRFELN !','THIS ROLL:':'DIESER WURF:','PREVIOUS ROLLS:':'FRÜHERE WÜRFE:','Possible colors are:':'Mögliche Farben:','Red':'Rot','Yellow':'Gelb','Green':'Grün','Blue':'Blau','Purple':'Lila',', and':' und','and':'und'}
 MAPS={l:{k:(DE.get(k,k) if l=='de' else v[LANGS.index(l)]) for k,v in D.items()} for l in LANGS}
 json.dump(MAPS,open('i18n.json','w',encoding='utf-8'),ensure_ascii=False)
-SITE='https://legit-dice.de/'
+SITE='https://legitdice.com/'
 for page,tail in [('index.html',''),('verify.html','verify.html')]:
     src=open(page,encoding='utf-8').read()
     alt=''.join(f'<link rel="alternate" hreflang="{l}" href="{SITE}{l}/{tail}">\n' for l in LANGS)+f'<link rel="alternate" hreflang="x-default" href="{SITE}{tail}">\n'

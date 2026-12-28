@@ -1,5 +1,6 @@
 // Legit Dice Worker: würfelt, speichert in Firebase Realtime Database, liefert Spiel-ID und Online-Zahl.
-// Cloudflare-Einstellungen: FIREBASE_SERVICE_ACCOUNT (Secret), FIREBASE_DB_URL, ALLOWED_ORIGINS.
+// Cloudflare-Einstellungen: FIREBASE_SERVICE_ACCOUNT (Secret), FIREBASE_DB_URL, ADMIN_PASSWORD.
+// API-Aufrufe werden nur vom Origin https://legitdice.com akzeptiert.
 const COLORS = ['red', 'orange', 'gold', 'green', 'blue', 'purple'];
 const COIN = ['heads', 'tails'];
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
@@ -192,22 +193,22 @@ async function codeForIp(request, env) {
 export default {
   async fetch(request, env) {
     const origin = request.headers.get('Origin');
-    const allowed = (env.ALLOWED_ORIGINS || '').split(',').map(s => s.trim());
+    const allowedOrigin = 'https://legitdice.com';
     const headers = { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', Vary: 'Origin' };
-    if (origin && allowed.includes(origin)) {
-      headers['Access-Control-Allow-Origin'] = origin;
+    if (origin === allowedOrigin) {
+      headers['Access-Control-Allow-Origin'] = allowedOrigin;
       headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
       headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
     }
     const reply = (body, status = 200) => new Response(JSON.stringify(body), { status, headers });
+    if (origin !== allowedOrigin) return reply({ error: 'Origin nicht erlaubt' }, 403);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
-    if (origin && !allowed.includes(origin)) return reply({ error: 'Origin nicht erlaubt' }, 403);
 
     const url = new URL(request.url);
     try {
       if (url.pathname === '/geo') return reply({ country: request.cf?.country || '' });
       if (url.pathname.startsWith('/admin/')) {
-        if (!origin || !allowed.includes(origin)) return reply({ error: 'Origin nicht erlaubt' }, 403);
+        if (origin !== allowedOrigin) return reply({ error: 'Origin nicht erlaubt' }, 403);
         if (url.pathname === '/admin/login' && request.method === 'POST') {
           if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 20) {
             return reply({ error: 'ADMIN_PASSWORD fehlt oder ist zu kurz (mindestens 20 Zeichen).' }, 503);

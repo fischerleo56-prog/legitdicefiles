@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://legit-dice.de/sitemap.xml
+Sitemap: https://legitdice.com/sitemap.xml
