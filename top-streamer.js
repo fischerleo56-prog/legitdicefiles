@@ -50,10 +50,7 @@
     const name = document.createElement("span");
     name.className = "top-streamer-name";
     name.textContent = streamer.name;
-    const handle = document.createElement("span");
-    handle.className = "top-streamer-handle";
-    handle.textContent = "@" + streamer.username;
-    copy.append(name, handle);
+    copy.appendChild(name);
     card.append(avatarWrap, copy);
 
     if(typeof streamer.live === "boolean") liveStates.set(id, streamer.live);

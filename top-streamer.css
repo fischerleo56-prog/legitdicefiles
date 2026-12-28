@@ -2,7 +2,7 @@
   min-width:0;
   padding:12px!important;
 }
-#topStreamerBox,#topStreamerBoxRight{height:420px;min-height:420px}
+#topStreamerBox,#topStreamerBoxRight{height:auto!important;min-height:0!important}
 .top-streamer-title{
   margin:0 0 10px;
   color:#fff;
@@ -13,9 +13,9 @@
 .top-streamer-list{
   display:grid;
   gap:10px;
-  max-height:285px;
+  max-height:none;
   min-width:0;
-  overflow:auto;
+  overflow:visible;
   scrollbar-width:thin;
 }
 .top-streamer-empty{
@@ -79,14 +79,6 @@ a.stream-btn.top-streamer-card:hover{
   white-space:nowrap;
   text-shadow:0 2px 3px rgba(0,0,0,.45);
 }
-.top-streamer-handle{
-  overflow:hidden;
-  color:rgba(255,255,255,.82);
-  font:600 12px/1.2 Arial,sans-serif;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  text-shadow:0 1px 2px rgba(0,0,0,.4);
-}
 .top-streamer-live-badge{
   display:none;
   position:absolute;
@@ -123,7 +115,7 @@ a.stream-btn.top-streamer-card:hover{
   font-size:30px;
 }
 @media(max-width:1100px){
-  #topStreamerBox,#topStreamerBoxRight{height:auto;min-height:420px}
+  #topStreamerBox,#topStreamerBoxRight{height:auto!important;min-height:0!important}
   .top-streamer-panel{width:100%;max-width:520px}
   .top-streamer-list{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
 }
