@@ -9,21 +9,24 @@
   css.textContent = `
   html.ld-lock,html.ld-lock body{overflow:hidden!important}
   html.ld-lock body{opacity:0!important}
-  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;background:#0e0c16;transition:opacity .4s ease}
-  #ld img{width:min(300px,70vw);max-height:30vh;object-fit:contain}
-  #ld .ld-bar{width:min(260px,64vw);height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
-  #ld .ld-fill{height:100%;width:100%;background:#f5c542;border-radius:9px;transform:translateX(-100%)}
-  #ld.ld-done{opacity:0;pointer-events:none}`;
+  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 70% 50% at 50% 42%,#221b38,#0c0a14 75%);transition:opacity .45s ease}
+  #ld img{width:min(320px,72vw);max-height:30vh;object-fit:contain;margin-bottom:44px;animation:ld-breathe 2.4s ease-in-out infinite}
+  #ld .ld-bar{width:min(320px,72vw);height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
+  #ld .ld-fill{width:100%;height:100%;border-radius:9px;background:linear-gradient(90deg,#b97d10,#f5c542 65%,#ffe9a3);transform:translateX(-100%)}
+  #ld .ld-pct{margin-top:18px;color:#f5c542;font:400 26px/1 'Luckiest Guy',system-ui,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+  #ld.ld-done{opacity:0;pointer-events:none}
+  @keyframes ld-breathe{50%{transform:scale(1.03)}}
+  @media (prefers-reduced-motion:reduce){#ld img{animation:none}}`;
 
   const el = document.createElement('div');
   el.id = 'ld';
   el.setAttribute('role', 'progressbar');
   el.setAttribute('aria-label', 'Loading');
-  el.innerHTML = '<img alt="Legit Dice"><div class="ld-bar"><div class="ld-fill"></div></div>';
+  el.innerHTML = '<img alt="Legit Dice"><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-pct">0%</div>';
   const logo = el.querySelector('img');
   logo.onerror = () => { logo.onerror = null; logo.src = '/logo.png'; };
   logo.src = theme && theme !== 'default' ? '/logo-' + theme + '.png' : '/logo.png';
-  const fill = el.querySelector('.ld-fill');
+  const fill = el.querySelector('.ld-fill'), pct = el.querySelector('.ld-pct');
   root.classList.add('ld-lock');
   root.append(css, el); // außerhalb von <body>; dessen Inhalt bleibt bis zum Ende unsichtbar (auch die Würfel)
 
@@ -87,6 +90,7 @@
     if (ready && shown > .995) shown = 1;
     const p = shown * 100;
     fill.style.transform = `translateX(${p - 100}%)`;
+    pct.textContent = Math.floor(p) + '%';
     el.setAttribute('aria-valuenow', Math.floor(p));
     if (shown < 1) return requestAnimationFrame(frame);
     finished = true;
