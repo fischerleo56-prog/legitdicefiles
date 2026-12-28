@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://legit-dice.de/sitemap.xml

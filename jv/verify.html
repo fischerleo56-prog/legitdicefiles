@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base href="/">
+<script>window.LEGIT_LANG="jv"</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify History – Legit Dice</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap">
+<link rel="stylesheet" href="history-box.css?v=20261227-verify">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:20px 14px 48px;color:#fff;font-family:Arial,sans-serif;background:#0752a8 url("ChatGPT Image 27. Juni 2026, 19_14_28.png") center/cover fixed}
+main{max-width:680px;margin:auto}
+.logo{display:block;width:420px;max-width:80%;margin:0 auto 6px}
+h1,h2{font-family:'Luckiest Guy',cursive;font-weight:400;letter-spacing:1px;text-align:center;text-shadow:0 3px 0 rgba(0,0,0,.3);margin:0 0 12px}
+h1{font-size:34px}h2{font-size:24px}
+.box{background:rgba(8,24,52,.62);border:2px solid rgba(255,255,255,.3);border-radius:24px;padding:20px;margin-top:18px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.intro{text-align:center;margin:0 0 14px;line-height:1.5}
+form{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1;min-width:200px;padding:14px;border-radius:14px;border:0;font:700 20px "Courier New",monospace;text-align:center}
+button{padding:14px 20px;border:0;border-radius:14px;background:#ffd400;color:#222;font:400 18px 'Luckiest Guy',cursive;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#result:not(:empty){margin-top:16px;text-align:center}
+.ok{font-weight:700;color:#8dffab;margin-bottom:6px}
+.bad{font-weight:700;color:#ffc4c4}
+.big{font:700 28px "Courier New",monospace;letter-spacing:4px;word-break:break-all}
+.meta{font-size:13px;opacity:.75;margin:4px 0 12px}
+.dice{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.die{--s:90px;width:var(--s);height:var(--s);flex:none;position:relative;border:calc(var(--s)/9) solid #fff;border-radius:calc(var(--s)/3.6);box-shadow:6px 6px 12px rgba(0,0,0,.3),-4px -4px 10px rgba(255,255,255,.25)}
+.die::after{content:"";position:absolute;width:20%;height:20%;top:40%;left:40%;border-radius:50%;background:#fff;box-shadow:0 0 10px #fff}
+.coin{width:90px;height:90px;border-radius:50%;display:grid;place-items:center;border:5px solid #fff;background:#d4af37;font:400 17px 'Luckiest Guy',cursive}
+.coin.tails{background:#1e1e1e}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:12px 4px;border-top:1px solid rgba(255,255,255,.18)}
+.row .meta{margin:4px 0 0}
+.row .dice{gap:8px;justify-content:flex-end;max-width:100%}
+.row .die{--s:40px;box-shadow:2px 2px 5px rgba(0,0,0,.3)}
+.row .coin{width:44px;height:44px;border-width:3px;font-size:9px}
+#stand{text-align:center;font-size:12px;opacity:.75;margin:0 0 10px}
+.back{display:block;text-align:center;color:#fff;margin-top:20px;font-weight:700}
+#copy{margin-top:14px}
+[hidden]{display:none!important}
+</style>
+<link rel="stylesheet" href="info-boxes.css">
+<meta name="description" content="Legit Dice is a free online color dice.">
+<link rel="canonical" href="https://legit-dice.de/en/verify.html">
+<link rel="alternate" hreflang="de" href="https://legit-dice.de/de/verify.html">
+<link rel="alternate" hreflang="en" href="https://legit-dice.de/en/verify.html">
+<link rel="alternate" hreflang="fr" href="https://legit-dice.de/fr/verify.html">
+<link rel="alternate" hreflang="es" href="https://legit-dice.de/es/verify.html">
+<link rel="alternate" hreflang="tr" href="https://legit-dice.de/tr/verify.html">
+<link rel="alternate" hreflang="x-default" href="https://legit-dice.de/verify.html">
+<script src="/lang.js"></script>
+</head>
+<body>
+<main>
+<a href="jv/"><img class="logo" id="logo" src="logo.png" alt="Legit Dice"></a>
+<section class="box">
+  <h1>Verify History</h1>
+  <p class="intro">Enter a Verify Code to check this player’s last 50 rolls.</p>
+  <form id="f"><input id="q" placeholder="Verify Code" aria-label="Verify Code" maxlength="10" autocomplete="off" spellcheck="false"><button>Check</button></form>
+  <div id="result" aria-live="polite"></div>
+</section>
+<section class="hb-panel" id="hist" style="margin:18px auto 0;max-height:none;width:100%;box-sizing:border-box;background:rgba(8,24,52,.62)">
+  <button type="button" class="hb-close" id="close" aria-label="Schließen">✖</button>
+  <h2 class="hb-title" id="title">Your dice stats</h2>
+  <p class="hb-note" id="stand" style="margin:0 0 14px">Lädt…</p>
+  <div id="list"></div>
+</section>
+<button type="button" id="open" hidden style="display:block;margin:18px auto 0">Show history</button>
+<a class="back" href="jv/">Back to the game</a>
+<section class="info-boxes" lang="en">
+<article class="info-box">
+<h2>What is Verify History?</h2>
+<p>Check rolls from <a href="jv/">Legit Dice</a>. Enter a player’s Verify Code to see up to 50 of their latest rolls as saved on the server.</p>
+</article>
+<article class="info-box">
+<h2>How to check a roll</h2>
+<p>Ask for the Verify Code, enter it above and click “Check”. Then compare colors and time.</p>
+</article>
+<article class="info-box">
+<h2>FAQ</h2>
+<h3>Where is my code?</h3>
+<p>Below the dice on the game page and here.</p>
+<h3>Why is a roll missing?</h3>
+<p>Other players’ rolls appear after about 10 seconds.</p>
+
+</article>
+<article class="info-box">
+<h2>About us</h2>
+<p>Legit Dice is a free online color dice.</p>
+</article>
+</section>
+</main>
+<script src="config.js"></script>
+<script src="worker-client.js?v=20261227-online-no-admin"></script>
+<script src="history-box.js?v=20261227-verify"></script>
+<script>
+const $ = id => document.getElementById(id);
+const BG = {"sab-blue":"bg-sab-blue.png",green:"gruen.png","sab-green":"bg-sab-green.png",red:"rot.png","sab-red":"bg-sab-red.png",pink:"ChatGPT Image 4. Juli 2026, 22_27_11.png",bw:"b&w.png","sab-black":"bg-sab-black.png",bronze:"bronze.png",silver:"silver.png",sakura:"Sakura.png",clouds:"Clouds.png",galaxy:"Galaxy.png",spongebob:"spongebob.jpg","japanese-temple":"japanese-temple.png",midnight:"midnight.jpg",christmas:"christmas-background.png"};
+let theme = null;
+try { theme = localStorage.getItem('legitDiceLastTheme'); } catch (_) {}
+if (BG[theme]) { document.body.style.backgroundImage = 'url("' + BG[theme] + '")'; $('logo').src = 'logo-' + theme + '.png'; }
+
+const MODES = { color: 'Color Dice', coinflip: 'Coinflip', battle: 'Battle' };
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const when = r => new Date(r.t).toLocaleString('de-DE') + ' · ' + (MODES[r.mode] || r.mode);
+function dice(r) {
+  const box = el('div', 'dice');
+  r.results.forEach(v => {
+    if (r.mode === 'coinflip') return box.append(el('span', v === 'tails' ? 'coin tails' : 'coin', v.toUpperCase()));
+    const d = el('span', 'die'); d.style.backgroundColor = v; d.title = v; d.setAttribute('role', 'img'); d.setAttribute('aria-label', v); box.append(d);
+  });
+  return box;
+}
+
+let current = '';   // eingegebener Code, leer = eigener Code
+let version = 0;    // verhindert, dass alte Antworten neue überschreiben
+let timer;
+
+function showCode(id, newest) {
+  const copy = el('button', '', 'Link kopieren'); copy.id = 'copy'; copy.type = 'button';
+  const link = location.href.split('?')[0] + '?id=' + id;
+  copy.onclick = () => navigator.clipboard.writeText(link).then(() => copy.textContent = 'Kopiert', () => prompt('Link:', link));
+  const parts = [el('div', 'meta', current ? 'Verify Code' : 'Dein Verify Code'), el('div', 'big', id)];
+  if (newest) parts.push(el('div', 'ok', '✔ Letzter Wurf vom Server'), el('div', 'meta', when(newest)), dice(newest));
+  else parts.push(el('div', 'meta', 'Noch keine Würfe unter diesem Code.'));
+  $('result').replaceChildren(...parts, copy);
+}
+
+let shown = '';     // Anzeige oben nur neu bauen, wenn sich etwas ändert
+async function refresh() {
+  clearTimeout(timer);
+  const mine = ++version;
+  try {
+    const data = await legitDice.call('/history' + (current ? '?id=' + encodeURIComponent(current) : ''));
+    if (mine !== version) return;
+    const rows = data.rolls;
+    const state = data.id + ':' + (rows[0] ? rows[0].t : 0);
+    if (state !== shown) { shown = state; showCode(data.id, rows[0]); }
+    historyBox.render($('list'), rows);
+    $('title').textContent = current ? 'Würfel Statistik des Spielers' : 'Deine Würfel Statistik';
+    $('stand').textContent = (rows.length ? rows.length + ' Würfe' : 'Noch keine Würfe') + ' · Stand ' + new Date().toLocaleTimeString('de-DE') + ' · aktualisiert alle 10 Sekunden';
+  } catch (e) {
+    if (mine !== version) return;
+    $('stand').textContent = 'Nicht erreichbar: ' + e.message + ' · neuer Versuch in 10 Sekunden';
+  }
+  timer = setTimeout(refresh, 10000);
+}
+
+function check(id) {
+  toggle(true);
+  $('q').value = current = id;
+  shown = '';
+  $('list').replaceChildren();
+  $('result').textContent = 'Prüfe…';
+  try { history.replaceState(null, '', location.pathname + '?id=' + encodeURIComponent(id)); } catch (_) {}
+  refresh();
+}
+
+const toggle = show => { $('hist').hidden = !show; $('open').hidden = show; };
+$('close').onclick = () => toggle(false);
+$('open').onclick = () => toggle(true);
+$('f').addEventListener('submit', e => { e.preventDefault(); const id = $('q').value.trim(); if (id) check(id); });
+const start = new URLSearchParams(location.search).get('id');
+if (start) check(start); else refresh();
+</script>
+</body>
+</html>

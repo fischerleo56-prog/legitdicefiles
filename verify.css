@@ -1,0 +1,5 @@
+.spielid-box{text-align:center;color:#fff;font-family:Arial,sans-serif;margin:6px 0 8px;width:100%}
+.verify-line{font-size:14px}
+.verify-id{font-family:"Courier New",monospace;font-size:22px;font-weight:700;letter-spacing:4px;color:#fff;text-decoration:none;word-break:break-all}
+.verify-id.verify-error{font-family:Arial,sans-serif;font-size:14px;letter-spacing:0;color:#ffd0d0}
+.verify-link{display:inline-block;margin-top:4px;font-size:13px;font-weight:700;color:#fff;text-decoration:underline}
