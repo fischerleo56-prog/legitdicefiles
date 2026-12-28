@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>404 – Legit Dice</title>
+<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;display:grid;place-items:center;padding:24px;overflow-x:hidden;color:#fff;text-align:center;
+  font-family:'Luckiest Guy',Impact,sans-serif;background:radial-gradient(circle at 50% 0,#1b3f6e,#050a14 70%)}
+main{position:relative;z-index:1;width:min(560px,100%);padding:36px 20px;border-radius:28px;
+  background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.18);border-top:10px solid #fff;backdrop-filter:blur(8px)}
+.dice{display:flex;justify-content:center;gap:clamp(8px,3vw,18px);margin-bottom:28px}
+.die{width:clamp(78px,24vw,124px);aspect-ratio:1;display:grid;place-items:center;border:8px solid #fff;border-radius:24px;
+  font-size:clamp(46px,13vw,76px);text-shadow:0 4px 0 rgba(0,0,0,.3);box-shadow:0 12px 30px #0008}
+.die:nth-child(2){transform:rotate(-8deg)}
+.roll .die{animation:roll .7s ease-in-out}
+@keyframes roll{50%{transform:translateY(-34px) rotate(200deg)}100%{transform:rotate(360deg)}}
+h1{font-weight:400;font-size:clamp(28px,7vw,44px)}
+p{margin:14px 0 26px;font-family:Arial,sans-serif;line-height:1.5;color:#d5e2f5;overflow-wrap:anywhere}
+button,a{display:block;width:100%;padding:16px;margin-top:12px;border-radius:14px;font:24px 'Luckiest Guy',Impact,sans-serif;cursor:pointer;text-decoration:none}
+a{background:#ffd60a;border:4px solid #fff;color:#fff;text-shadow:0 2px 0 #a86b00}
+button{background:none;border:2px solid #fff6;color:#fff}
+:focus-visible{outline:4px solid #6cf;outline-offset:3px}
+.snow{position:fixed;top:-12px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite}
+@keyframes fall{to{transform:translate(40px,105vh)}}
+@media(prefers-reduced-motion:reduce){.snow{display:none}.roll .die{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <div class="dice" role="img" aria-label="404">
+    <div class="die" style="background:#ffa500">4</div>
+    <div class="die" style="background:#800080">0</div>
+    <div class="die" style="background:#f00">4</div>
+  </div>
+  <h1 id="title">Daneben gewürfelt!</h1>
+  <p id="text"></p>
+  <a id="home" href="/">Zurück zum Spiel</a>
+  <button id="again" type="button">Nochmal würfeln</button>
+</main>
+<script>
+const en = !navigator.language.startsWith('de');
+const $ = id => document.getElementById(id);
+$('text').textContent = (en ? 'There is no page at ' : 'Unter dieser Adresse gibt es keine Seite: ') + location.pathname;
+if (en) {
+  document.documentElement.lang = 'en';
+  $('title').textContent = 'Bad roll!';
+  $('home').textContent = 'Back to the game';
+  $('again').textContent = 'Roll again';
+}
+const dice = [...document.querySelectorAll('.die')];
+const colors = ['#ffa500','#800080','#f00','#0a58ff','#12a23b','#ff4fa3'];
+$('again').onclick = () => {
+  const box = document.querySelector('.dice');
+  box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
+  dice.forEach(d => d.style.background = colors[Math.random() * colors.length | 0]);
+};
+for (let i = 0; i < 50; i++) {
+  const f = document.createElement('i'), s = 2 + Math.random() * 5;
+  f.className = 'snow';
+  f.style.cssText = `left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;
+  document.body.append(f);
+}
+</script>
+</body>
+</html>

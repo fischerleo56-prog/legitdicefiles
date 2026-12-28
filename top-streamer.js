@@ -135,3 +135,46 @@
     if(!document.hidden) load();
   });
 })();
+
+
+// VIP-Room mittig über dem Würfelkasten
+(async () => {
+  const row = document.querySelector('.layout-row');
+  if (!row || !window.LEGIT_WORKER_URL) return;
+  let vip;
+  try {
+    const res = await fetch(window.LEGIT_WORKER_URL + '/vip', { cache: 'no-store' });
+    if (!res.ok) return;
+    vip = await res.json();
+  } catch { return; }
+  if (!vip || !vip.name) return;
+
+  const style = document.createElement('style');
+  style.textContent = `
+    #vip-room{display:flex;justify-content:center;width:100%;margin:0 auto 14px}
+    .vip-card{display:flex;align-items:center;gap:14px;max-width:100%;padding:10px 26px 10px 10px;border-radius:60px;
+      background:rgba(0,0,0,.6);border:3px solid #ffd60a;box-shadow:0 0 24px #ffd60a66;color:#fff;
+      font:clamp(20px,5vw,30px) 'Luckiest Guy',Impact,sans-serif}
+    .vip-card img{width:56px;height:56px;flex:none;border-radius:50%;object-fit:cover;border:2px solid #fff}
+    .vip-card span{min-width:0;overflow-wrap:anywhere}
+    .vip-card b{font-weight:400;color:#ffd60a;white-space:nowrap}`;
+  document.head.append(style);
+
+  const card = document.createElement('div');
+  card.className = 'vip-card';
+  if (vip.image && /^data:image\//.test(vip.image)) {
+    const img = document.createElement('img');
+    img.src = vip.image;
+    img.alt = '';
+    card.append(img);
+  }
+  const name = document.createElement('span');
+  name.textContent = vip.name;
+  const label = document.createElement('b');
+  label.textContent = 'VIP-Room';
+  card.append(name, label);
+  const slot = document.createElement('div');
+  slot.id = 'vip-room';
+  slot.append(card);
+  row.before(slot);
+})();

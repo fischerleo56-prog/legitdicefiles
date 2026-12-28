@@ -12,6 +12,7 @@ const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
 const PRESENCE_TTL_MS = 90_000;
 const SETTINGS_PATH = 'colorSettings';
 const BANS_PATH = 'bannedCodes';
+const VIP_PATH = 'vipRooms';
 const ADMIN_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 let cachedToken = null;
 
@@ -624,6 +625,39 @@ export default {
             };
           })
         });
+      }
+
+      // VIP-Room: der Code wird aus der IP berechnet, gilt also für die ganze IP.
+      if (url.pathname === '/vip' && request.method === 'GET') {
+        const vip = await db(env, VIP_PATH + '/' + await codeForIp(request, env));
+        return reply(vip ? { name: vip.name, image: vip.image } : {});
+      }
+
+      if (url.pathname === '/admin/vip') {
+        if (!await adminTokenAuthorized(request, env))
+          return reply({ error: 'Admin-Anmeldung abgelaufen oder ungültig.' }, 401);
+
+        if (request.method === 'GET')
+          return reply({ vips: await db(env, VIP_PATH) || {} });
+
+        const body = await request.json().catch(() => null);
+        const code = typeof body?.code === 'string' ? body.code.trim() : '';
+        if (!validVerifyCode(code))
+          return reply({ error: 'Ungültiger Verify Code.' }, 400);
+
+        if (request.method === 'DELETE') {
+          await db(env, VIP_PATH + '/' + code, { method: 'DELETE' });
+          return reply({ ok: true });
+        }
+
+        const name = typeof body.name === 'string' ? body.name.trim().slice(0, 40) : '';
+        if (!name || !validImageDataUrl(body.image))
+          return reply({ error: 'Name und Bild werden benötigt.' }, 400);
+        await db(env, VIP_PATH + '/' + code, {
+          method: 'PUT',
+          body: JSON.stringify({ name, image: body.image })
+        });
+        return reply({ ok: true });
       }
 
       if (url.pathname === '/geo')

@@ -65,6 +65,20 @@
         <p class="muted" id="ban-list-state">Lädt…</p>
         <div class="list" id="ban-list"></div>
       </div>
+      <section class="section-gap">
+        <h2>VIP-Room vergeben</h2>
+        <form id="vip-form">
+          <label for="vip-code">Verify Code</label>
+          <input id="vip-code" maxlength="10" pattern="[A-Za-z0-9]{10}" placeholder="10 Zeichen" autocomplete="off" required>
+          <label for="vip-name">Name</label>
+          <input id="vip-name" maxlength="40" placeholder="Anzeigename" autocomplete="off" required>
+          <label for="vip-image">Bild</label>
+          <input id="vip-image" type="file" accept="image/png,image/jpeg,image/webp" required>
+          <button type="submit">VIP-Room speichern</button>
+        </form>
+        <p class="message" id="vip-message" role="status"></p>
+        <div class="list" id="vip-list"></div>
+      </section>
       <section class="section-gap" id="top-streamer-admin">
         <h2>Top-Streamer verwalten</h2>
         <p class="muted">Name, Profilbild und TikTok-Profil eintragen. Das Bild kann als Datei hochgeladen oder über eine HTTPS-URL gesetzt werden.</p>
@@ -121,5 +135,6 @@
   </main>
   <script src="/config.js"></script>
   <script src="/admin-panel.js?v=20261228-per-streamer-position"></script>
+  <script src="/vip-admin.js"></script>
 </body>
 </html>
