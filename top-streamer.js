@@ -155,9 +155,9 @@
     #vip-room *{margin:0;line-height:1.2}
     .layout-row.has-vip{margin-top:36px}
     @media(max-width:1100px){.layout-row.has-vip > .wrapper{margin-top:68px}}
-    .vip-card{display:flex;align-items:center;gap:9px;max-width:100%;color:#fff;
-      font:400 18px 'Luckiest Guy',Impact,sans-serif;text-shadow:0 2px 4px #000}
-    .vip-card img{width:40px;height:40px;flex:none;box-sizing:border-box;border-radius:50%;object-fit:cover;border:2px solid #fff}
+    .vip-card{display:flex;align-items:center;gap:10px;max-width:100%;color:#fff;
+      font:400 21px 'Luckiest Guy',Impact,sans-serif;text-shadow:0 2px 4px #000}
+    .vip-card img{width:46px;height:46px;flex:none;box-sizing:border-box;border-radius:50%;object-fit:cover;border:2px solid #fff}
     .vip-card span{min-width:0;overflow-wrap:anywhere}
     .vip-card b{font-weight:400;white-space:nowrap}`;
   document.head.append(style);
