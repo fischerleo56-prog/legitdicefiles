@@ -128,7 +128,7 @@
     }
   }
 
-  applyPosition("left");
+  applyPosition("left", []);
   load();
   window.setInterval(load, 30000);
   document.addEventListener("visibilitychange", function(){
