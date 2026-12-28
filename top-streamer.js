@@ -151,12 +151,13 @@
 
   const style = document.createElement('style');
   style.textContent = `
-    #vip-room{position:absolute;left:0;right:0;bottom:calc(100% + 10px);display:flex;justify-content:center}
+    #vip-room{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 10px);width:max-content;max-width:100%;margin:0;display:flex;justify-content:center}
+    #vip-room *{margin:0;line-height:1.2}
     .layout-row.has-vip{margin-top:36px}
     @media(max-width:1100px){.layout-row.has-vip > .wrapper{margin-top:68px}}
-    .vip-card{display:flex;align-items:center;gap:12px;max-width:100%;padding:0 12px;color:#fff;
-      font:400 clamp(20px,5vw,24px) 'Luckiest Guy',Impact,sans-serif;text-shadow:0 2px 4px #000}
-    .vip-card img{width:52px;height:52px;flex:none;border-radius:50%;object-fit:cover;border:2px solid #fff}
+    .vip-card{display:flex;align-items:center;gap:9px;max-width:100%;color:#fff;
+      font:400 18px 'Luckiest Guy',Impact,sans-serif;text-shadow:0 2px 4px #000}
+    .vip-card img{width:40px;height:40px;flex:none;box-sizing:border-box;border-radius:50%;object-fit:cover;border:2px solid #fff}
     .vip-card span{min-width:0;overflow-wrap:anywhere}
     .vip-card b{font-weight:400;white-space:nowrap}`;
   document.head.append(style);
