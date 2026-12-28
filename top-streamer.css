@@ -83,7 +83,7 @@ a.stream-btn.top-streamer-card:hover{
 }
 .top-streamer-name{
   width:100%;
-  transform:translateX(8px);
+  transform:translateX(12px);
   overflow-wrap:anywhere;
   color:#fff;
   font:17px/1.15 'Luckiest Guy',cursive;
