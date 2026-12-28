@@ -4,45 +4,55 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<meta name="description" content="Diese Seite wurde nicht gefunden. Zurück zu Legit Dice.">
+<meta name="theme-color" content="#0752a8">
 <title>404 – Legit Dice</title>
-<link href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap" rel="stylesheet">
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&display=swap">
 <style>
-*{box-sizing:border-box;margin:0}
-body{min-height:100vh;display:grid;place-items:center;padding:24px;overflow-x:hidden;color:#fff;text-align:center;
-  font-family:'Luckiest Guy',Impact,sans-serif;background:radial-gradient(circle at 50% 0,#1b3f6e,#050a14 70%)}
-main{position:relative;z-index:1;width:min(560px,100%);padding:36px 20px;border-radius:28px;
-  background:rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.18);border-top:10px solid #fff;backdrop-filter:blur(8px)}
-.dice{display:flex;justify-content:center;gap:clamp(8px,3vw,18px);margin-bottom:28px}
-.die{width:clamp(78px,24vw,124px);aspect-ratio:1;display:grid;place-items:center;border:8px solid #fff;border-radius:24px;
-  font-size:clamp(46px,13vw,76px);text-shadow:0 4px 0 rgba(0,0,0,.3);box-shadow:0 12px 30px #0008}
+*{box-sizing:border-box}
+body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px 14px;overflow-x:hidden;color:#fff;text-align:center;
+  font-family:Arial,sans-serif;background:#0752a8 url("/ChatGPT%20Image%2027.%20Juni%202026,%2019_14_28.png") center/cover fixed}
+main{position:relative;z-index:1;width:min(560px,100%)}
+.logo-link{display:block;width:min(420px,80%);margin:0 auto 6px}
+.logo{display:block;width:100%;height:auto}
+.box{padding:30px 22px;border-radius:24px;background:rgba(8,24,52,.68);border:2px solid rgba(255,255,255,.3);
+  border-top:8px solid rgba(255,255,255,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 34px rgba(0,0,0,.3)}
+.dice{display:flex;justify-content:center;gap:clamp(8px,3vw,18px);margin:0 0 24px}
+.die{width:clamp(68px,20vw,108px);aspect-ratio:1;display:grid;place-items:center;border:7px solid #fff;border-radius:24px;
+  font:clamp(42px,12vw,68px) 'Luckiest Guy',Impact,sans-serif;text-shadow:0 4px 0 rgba(0,0,0,.3);box-shadow:0 12px 30px #0008}
 .die:nth-child(2){transform:rotate(-8deg)}
 .roll .die{animation:roll .7s ease-in-out}
-@keyframes roll{50%{transform:translateY(-34px) rotate(200deg)}100%{transform:rotate(360deg)}}
-h1{font-weight:400;font-size:clamp(28px,7vw,44px)}
-p{margin:14px 0 26px;font-family:Arial,sans-serif;line-height:1.5;color:#d5e2f5;overflow-wrap:anywhere}
-button,a{display:block;width:100%;padding:16px;margin-top:12px;border-radius:14px;font:24px 'Luckiest Guy',Impact,sans-serif;cursor:pointer;text-decoration:none}
-a{background:#ffd60a;border:4px solid #fff;color:#fff;text-shadow:0 2px 0 #a86b00}
-button{background:none;border:2px solid #fff6;color:#fff}
+@keyframes roll{50%{transform:translateY(-28px) rotate(200deg)}100%{transform:rotate(360deg)}}
+h1{margin:0;font:400 clamp(30px,7vw,44px) 'Luckiest Guy',Impact,sans-serif;letter-spacing:1px;text-shadow:0 3px 0 rgba(0,0,0,.3)}
+p{margin:14px 0 22px;line-height:1.5;color:#e0eaff;overflow-wrap:anywhere}
+button,a.home{display:block;width:100%;padding:14px 16px;margin-top:12px;border-radius:14px;font:22px 'Luckiest Guy',Impact,sans-serif;cursor:pointer;text-decoration:none}
+a.home{background:#ffd400;border:3px solid #fff;color:#fff;text-shadow:0 2px 0 #a86b00}
+button{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.5);color:#fff}
 :focus-visible{outline:4px solid #6cf;outline-offset:3px}
-.snow{position:fixed;top:-12px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite}
+.snow{position:fixed;z-index:0;top:-12px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite;pointer-events:none}
 @keyframes fall{to{transform:translate(40px,105vh)}}
+@media(max-width:420px){.box{padding:24px 16px}.die{border-radius:19px}}
 @media(prefers-reduced-motion:reduce){.snow{display:none}.roll .die{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <div class="dice" role="img" aria-label="404">
-    <div class="die" style="background:#ffa500">4</div>
-    <div class="die" style="background:#800080">0</div>
-    <div class="die" style="background:#f00">4</div>
-  </div>
-  <h1 id="title">Daneben gewürfelt!</h1>
-  <p id="text"></p>
-  <a id="home" href="/">Zurück zum Spiel</a>
-  <button id="again" type="button">Nochmal würfeln</button>
+  <a class="logo-link" href="/" aria-label="Legit Dice Startseite"><img class="logo" id="logo" src="/logo.png" alt="Legit Dice"></a>
+  <section class="box" aria-labelledby="title">
+    <div class="dice" role="img" aria-label="404">
+      <div class="die" style="background:#ffa500">4</div>
+      <div class="die" style="background:#800080">0</div>
+      <div class="die" style="background:#f00">4</div>
+    </div>
+    <h1 id="title">Daneben gewürfelt!</h1>
+    <p id="text"></p>
+    <a class="home" id="home" href="/">Zurück zum Spiel</a>
+    <button id="again" type="button">Nochmal würfeln</button>
+  </section>
 </main>
 <script>
-const en = !navigator.language.startsWith('de');
+const en = !navigator.language.toLowerCase().startsWith('de');
 const $ = id => document.getElementById(id);
 $('text').textContent = (en ? 'There is no page at ' : 'Unter dieser Adresse gibt es keine Seite: ') + location.pathname;
 if (en) {
@@ -50,7 +60,26 @@ if (en) {
   $('title').textContent = 'Bad roll!';
   $('home').textContent = 'Back to the game';
   $('again').textContent = 'Roll again';
+  $('logo').alt = 'Legit Dice';
 }
+
+// Keep the 404 page in sync with the theme selected on the main game page.
+const BG = {
+  'sab-blue':'bg-sab-blue.png',green:'gruen.png','sab-green':'bg-sab-green.png',red:'rot.png',
+  'sab-red':'bg-sab-red.png',pink:'ChatGPT Image 4. Juli 2026, 22_27_11.png',bw:'b&w.png',
+  'sab-black':'bg-sab-black.png',bronze:'bronze.png',silver:'silver.png',sakura:'Sakura.png',
+  clouds:'Clouds.png',galaxy:'Galaxy.png',spongebob:'spongebob.jpg',
+  'japanese-temple':'japanese-temple.png',midnight:'midnight.jpg',christmas:'christmas-background.png'
+};
+try {
+  const theme = localStorage.getItem('legitDiceLastTheme');
+  if (theme && BG[theme]) {
+    document.body.style.backgroundImage = 'url("/' + BG[theme] + '")';
+    $('logo').src = '/logo-' + theme + '.png';
+    $('logo').addEventListener('error', () => { $('logo').src = '/logo.png'; }, { once:true });
+  }
+} catch (_) {}
+
 const dice = [...document.querySelectorAll('.die')];
 const colors = ['#ffa500','#800080','#f00','#0a58ff','#12a23b','#ff4fa3'];
 $('again').onclick = () => {
