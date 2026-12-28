@@ -8,35 +8,24 @@
   const css = document.createElement('style');
   css.textContent = `
   html.ld-lock,html.ld-lock body{overflow:hidden!important}
-  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:max(24px,6vh) 24px;box-sizing:border-box;color:#fff;font:400 18px 'Luckiest Guy',system-ui,sans-serif;letter-spacing:.06em;transition:opacity .55s ease,transform .55s ease}
-  #ld:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 50% 38%,#2b2150,#0c0a1a 68%);transition:opacity .5s}
-  #ld img{width:min(380px,78vw);max-height:34vh;object-fit:contain;animation:ld-float 2.6s ease-in-out infinite;filter:drop-shadow(0 10px 28px rgba(245,197,66,.35))}
-  #ld .ld-box{width:min(420px,86vw);text-align:center}
-  #ld .ld-bar{position:relative;height:22px;border-radius:99px;background:rgba(0,0,0,.55);box-shadow:inset 0 2px 6px #000,0 0 0 2px rgba(245,197,66,.55);margin-bottom:18px}
-  #ld .ld-fill{position:absolute;inset:0;border-radius:99px;background:linear-gradient(90deg,#e53935,#fb8c00,#fdd835,#43a047,#1e88e5,#8e24aa);clip-path:inset(0 100% 0 0 round 99px);overflow:hidden}
-  #ld .ld-fill:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.65) 50%,transparent 65%);animation:ld-shine 1.4s linear infinite}
-  #ld .ld-die{position:absolute;top:-7px;left:0;width:36px;height:36px;margin-left:-18px;border-radius:9px;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.5),0 0 18px rgba(255,255,255,.45);display:grid;place-items:center}
-  #ld .ld-die:after{content:"";width:11px;height:11px;border-radius:50%;background:#1b1533}
-  #ld .ld-pct{font-size:34px;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.5)}
-  #ld.ld-roll{justify-content:space-between}
-  #ld.ld-roll:before{opacity:0}
-  #ld.ld-roll img{width:min(250px,55vw);max-height:18vh}
-  #ld.ld-done{opacity:0;transform:scale(1.06);pointer-events:none}
-  @keyframes ld-float{50%{transform:translateY(-10px) scale(1.025)}}
-  @keyframes ld-shine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
-  @media (prefers-reduced-motion:reduce){#ld img,#ld .ld-fill:after{animation:none}#ld.ld-done{transform:none}}`;
+  html.ld-lock body{opacity:0!important}
+  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;background:#0e0c16;transition:opacity .4s ease}
+  #ld img{width:min(300px,70vw);max-height:30vh;object-fit:contain}
+  #ld .ld-bar{width:min(260px,64vw);height:5px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}
+  #ld .ld-fill{height:100%;width:100%;background:#f5c542;border-radius:9px;transform:translateX(-100%)}
+  #ld.ld-done{opacity:0;pointer-events:none}`;
 
   const el = document.createElement('div');
   el.id = 'ld';
   el.setAttribute('role', 'progressbar');
   el.setAttribute('aria-label', 'Loading');
-  el.innerHTML = '<img alt="Legit Dice"><div class="ld-box"><div class="ld-bar"><div class="ld-fill"></div><div class="ld-die"></div></div><div class="ld-pct">0%</div></div>';
+  el.innerHTML = '<img alt="Legit Dice"><div class="ld-bar"><div class="ld-fill"></div></div>';
   const logo = el.querySelector('img');
   logo.onerror = () => { logo.onerror = null; logo.src = '/logo.png'; };
   logo.src = theme && theme !== 'default' ? '/logo-' + theme + '.png' : '/logo.png';
-  const fill = el.querySelector('.ld-fill'), die = el.querySelector('.ld-die'), pct = el.querySelector('.ld-pct');
+  const fill = el.querySelector('.ld-fill');
   root.classList.add('ld-lock');
-  root.append(css, el); // außerhalb von <body>, damit der Würfel-Fokusmodus ihn nicht ausblendet
+  root.append(css, el); // außerhalb von <body>; dessen Inhalt bleibt bis zum Ende unsichtbar (auch die Würfel)
 
   // Jede Datei und Anfrage zählt als ein Schritt
   let total = 0, done = 0;
@@ -87,7 +76,6 @@
     const dt = Math.min(now - last, 100); last = now;
     if (loaded && now - lastScan > 150) { scan(); lastScan = now; }
     const rolling = !!document.body && document.body.classList.contains('dice-roll-active');
-    el.classList.toggle('ld-roll', rolling);
     const busy = !loaded || done < total || rolling || translating();
     if (busy) quietSince = 0; else quietSince = quietSince || now;
     // erst fertig, wenn kurz nichts Neues mehr dazukommt
@@ -98,10 +86,7 @@
     shown = Math.max(shown, shown + (goal - shown) * Math.min(1, dt / (ready ? 90 : 250)));
     if (ready && shown > .995) shown = 1;
     const p = shown * 100;
-    fill.style.clipPath = `inset(0 ${100 - p}% 0 0 round 99px)`;
-    die.style.left = p + '%';
-    die.style.transform = `rotate(${p * 10.8}deg)`;
-    pct.textContent = Math.floor(p) + '%';
+    fill.style.transform = `translateX(${p - 100}%)`;
     el.setAttribute('aria-valuenow', Math.floor(p));
     if (shown < 1) return requestAnimationFrame(frame);
     finished = true;
