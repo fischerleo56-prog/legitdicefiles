@@ -1,6 +1,6 @@
-// Legit Dice Ladebildschirm: bleibt, bis Seite, Bilder, Schriften, Töne, Serverdaten und Startwurf fertig sind.
+// Legit Dice Ladebildschirm: kurz, bis Seite, sichtbare Bilder und Schriften da sind.
 (() => {
-  const MAX_MS = 20000; // Notausgang, falls etwas nie antwortet
+  const MAX_MS = 3000; // Notausgang, falls etwas nie antwortet
   const root = document.documentElement, t0 = performance.now();
   let theme = null;
   try { theme = localStorage.getItem('legitDiceLastTheme'); } catch (_) {}
@@ -9,7 +9,7 @@
   css.textContent = `
   html.ld-lock,html.ld-lock body{overflow:hidden!important}
   html.ld-lock body{opacity:0!important}
-  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 70% 50% at 50% 42%,#221b38,#0c0a14 75%);transition:opacity .45s ease}
+  #ld{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse 70% 50% at 50% 42%,#221b38,#0c0a14 75%);transition:opacity .25s ease}
   #ld img{width:min(320px,72vw);max-height:30vh;object-fit:contain;margin-bottom:44px;animation:ld-breathe 2.4s ease-in-out infinite}
   #ld .ld-bar{width:min(320px,72vw);height:8px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden}
   #ld .ld-fill{width:100%;height:100%;border-radius:9px;background:linear-gradient(90deg,#b97d10,#f5c542 65%,#ffe9a3);transform:translateX(-100%)}
@@ -37,13 +37,6 @@
     const end = () => { done++; };
     promise.then(end, end);
   };
-  const realFetch = window.fetch.bind(window);
-  let finished = false;
-  window.fetch = (...args) => {
-    const p = realFetch(...args);
-    if (!finished) track(p);
-    return p;
-  };
 
   const seen = new Set();
   const image = url => {
@@ -65,8 +58,6 @@
   track(new Promise(ok => window.addEventListener('load', () => { loaded = true; ok(); })));
   document.addEventListener('DOMContentLoaded', () => {
     if (document.fonts) track(document.fonts.ready);
-    // Würfel-Töne nur auf der Spielseite
-    if (document.getElementById('rollButton')) ['/tick-sound.wav', '/wheel-win.wav'].forEach(u => window.fetch(u).then(r => r.blob()).catch(() => {}));
     scan();
   });
 
@@ -78,27 +69,25 @@
   const frame = now => {
     const dt = Math.min(now - last, 100); last = now;
     if (loaded && now - lastScan > 150) { scan(); lastScan = now; }
-    const rolling = !!document.body && document.body.classList.contains('dice-roll-active');
-    const busy = !loaded || done < total || rolling || translating();
+    const busy = !loaded || done < total || translating();
     if (busy) quietSince = 0; else quietSince = quietSince || now;
     // erst fertig, wenn kurz nichts Neues mehr dazukommt
-    const ready = (quietSince && now - quietSince > 600 && now - t0 > 900) || now - t0 > MAX_MS;
+    const ready = (quietSince && now - quietSince > 100) || now - t0 > MAX_MS;
     const real = total ? done / total : 0;
     const creep = Math.min(.3, (now - t0) / 20000);
-    const goal = ready ? 1 : Math.min(rolling ? .92 : .97, real * .85 + creep);
-    shown = Math.max(shown, shown + (goal - shown) * Math.min(1, dt / (ready ? 90 : 250)));
+    const goal = ready ? 1 : Math.min(.97, real * .85 + creep);
+    shown = Math.max(shown, shown + (goal - shown) * Math.min(1, dt / (ready ? 40 : 150)));
     if (ready && shown > .995) shown = 1;
     const p = shown * 100;
     fill.style.transform = `translateX(${p - 100}%)`;
     pct.textContent = Math.floor(p) + '%';
     el.setAttribute('aria-valuenow', Math.floor(p));
     if (shown < 1) return requestAnimationFrame(frame);
-    finished = true;
     setTimeout(() => {
       el.classList.add('ld-done');
       root.classList.remove('ld-lock');
-      setTimeout(() => { el.remove(); css.remove(); }, 600);
-    }, 250);
+      setTimeout(() => { el.remove(); css.remove(); }, 300);
+    }, 60);
   };
   requestAnimationFrame(frame);
 })();
