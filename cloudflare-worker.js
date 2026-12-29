@@ -13,6 +13,7 @@ const PRESENCE_TTL_MS = 90_000;
 const SETTINGS_PATH = 'colorSettings';
 const BANS_PATH = 'bannedCodes';
 const VIP_PATH = 'vipRooms';
+const IP_CODES_PATH = 'ipCodes';
 const ADMIN_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 let cachedToken = null;
 
@@ -347,7 +348,7 @@ async function checkTikTokLive(username) {
   }
 }
 
-// Fester Verify Code pro IP-Adresse. Die IP selbst wird nicht gespeichert.
+// Code, der sich rechnerisch aus der IP ergibt. Die IP selbst wird nicht gespeichert.
 async function codeForIp(request, env) {
   let ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
 
@@ -362,13 +363,44 @@ async function codeForIp(request, env) {
     ip = full.slice(0, 4).map(x => parseInt(x, 16).toString(16)).join(':');
   }
 
+  return keyedChars(env, ip, 10);
+}
+
+async function keyedChars(env, text, length) {
   const secret = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT).private_key;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 
-  const hash = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip)));
+  const hash = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
 
-  return Array.from(hash.slice(0, 10), x => ABC[x % ABC.length]).join('');
+  return Array.from(hash.slice(0, length), x => ABC[x % ABC.length]).join('');
+}
+
+// Geräte-Schlüssel "Code.Unterschrift": Ohne gültige Unterschrift kann sich
+// niemand den (öffentlich gezeigten) Code eines anderen eintragen.
+async function deviceKey(env, code) {
+  return code + '.' + await keyedChars(env, 'device:' + code, 32);
+}
+
+// Ein einmal vergebener Code bleibt: zuerst zählt der Code des Geräts (auch bei
+// neuer IP), sonst der für diese IP gespeicherte Code.
+async function identify(request, env) {
+  const sent = new URL(request.url).searchParams.get('device') || '';
+  const sentCode = sent.split('.')[0];
+  const own = validVerifyCode(sentCode) && safeEqual(sent, await deviceKey(env, sentCode))
+    ? sentCode : null;
+
+  const computed = await codeForIp(request, env);
+  const path = IP_CODES_PATH + '/' + computed;
+  let ipCode = await db(env, path);
+
+  if (!validVerifyCode(ipCode)) {
+    ipCode = own || computed;
+    await db(env, path, { method: 'PUT', body: JSON.stringify(ipCode) });
+  }
+
+  const id = own || ipCode;
+  return { id, ipCode, device: await deviceKey(env, id) };
 }
 
 export default {
@@ -627,10 +659,11 @@ export default {
         });
       }
 
-      // VIP-Room: der Code wird aus der IP berechnet, gilt also für die ganze IP.
+      // VIP-Room: gehört zum Verify Code des Besuchers.
       if (url.pathname === '/vip' && request.method === 'GET') {
-        const vip = await db(env, VIP_PATH + '/' + await codeForIp(request, env));
-        return reply(vip ? { name: vip.name, image: vip.image } : {});
+        const { id, device } = await identify(request, env);
+        const vip = await db(env, VIP_PATH + '/' + id);
+        return reply(vip ? { device, name: vip.name, image: vip.image } : { device });
       }
 
       if (url.pathname === '/admin/vip') {
@@ -699,9 +732,11 @@ export default {
           ? 1
           : Math.max(1, Math.min(6, Math.floor(Number(body.count)) || 1));
 
-        const id = await codeForIp(request, env);
+        const { id, ipCode, device } = await identify(request, env);
 
-        if (await db(env, BANS_PATH + '/' + id))
+        // Eine Sperre gilt für den Code des Geräts und für den Code der IP.
+        if (await db(env, BANS_PATH + '/' + id) ||
+            (ipCode !== id && await db(env, BANS_PATH + '/' + ipCode)))
           return reply({ error: 'Dieser Verify Code wurde gesperrt.', code: 'BANNED' }, 403);
 
         // Rate Limit: ein erfolgreicher Wurf alle 3 Sekunden pro Verify Code.
@@ -739,12 +774,13 @@ export default {
           body: JSON.stringify(roll)
         });
 
-        return reply({ id, ...roll });
+        return reply({ id, device, ...roll });
       }
 
       if (url.pathname === '/history' && request.method === 'GET') {
         const asked = url.searchParams.get('id');
-        const id = asked ?? await codeForIp(request, env);
+        const me = asked === null ? await identify(request, env) : null;
+        const id = asked ?? me.id;
 
         if (!/^[A-Za-z0-9]{10}$/.test(id))
           return reply({ error: 'Ungültiger Verify Code' }, 400);
@@ -758,6 +794,7 @@ export default {
 
         return reply({
           id,
+          device: me?.device,
           rolls: rolls.sort((a, b) => b.t - a.t).slice(0, 50)
         });
       }

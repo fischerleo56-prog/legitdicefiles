@@ -1,13 +1,29 @@
 // Alle Ergebnisse kommen vom Worker. Es gibt absichtlich keinen Zufall im Browser als Ersatz.
 (function () {
+  // Der Geräte-Schlüssel sorgt dafür, dass der Verify Code bei IP-Wechsel gleich bleibt.
+  const DEVICE_KEY = 'legitDiceDevice';
+  let memoryKey = '';
+
+  function deviceKey() {
+    try { return localStorage.getItem(DEVICE_KEY) || memoryKey; } catch (_) { return memoryKey; }
+  }
+
+  function saveDeviceKey(key) {
+    memoryKey = key;
+    try { localStorage.setItem(DEVICE_KEY, key); } catch (_) {}
+  }
+
   async function call(path, options) {
-    const res = await fetch(window.LEGIT_WORKER_URL + path, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...options });
+    const key = deviceKey();
+    const query = key ? (path.includes('?') ? '&' : '?') + 'device=' + encodeURIComponent(key) : '';
+    const res = await fetch(window.LEGIT_WORKER_URL + path + query, { cache: 'no-store', signal: AbortSignal.timeout(8000), ...options });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
       const error = new Error(data.error || 'Server ' + res.status);
       error.code = data.code || '';
       throw error;
     }
+    if (data.device) saveDeviceKey(data.device);
     return data;
   }
 

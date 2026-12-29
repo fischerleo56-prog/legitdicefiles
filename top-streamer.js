@@ -143,9 +143,7 @@
   if (!row || !window.LEGIT_WORKER_URL) return;
   let vip;
   try {
-    const res = await fetch(window.LEGIT_WORKER_URL + '/vip', { cache: 'no-store' });
-    if (!res.ok) return;
-    vip = await res.json();
+    vip = await window.legitDice.call('/vip');
   } catch { return; }
   if (!vip || !vip.name) return;
 
