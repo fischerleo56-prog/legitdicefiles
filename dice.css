@@ -12,3 +12,8 @@ body.dice-focus-mode #diceResultArea{position:fixed!important;left:50%!important
 @keyframes dice-clean-exit{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.985)}}
 @keyframes dice-roll-shake{0%,100%{transform:translate(0,0) rotate(0) scale(1)}20%{transform:translate(-4px,2px) rotate(-1.5deg) scale(1.01)}40%{transform:translate(4px,-2px) rotate(1.5deg) scale(1.01)}60%{transform:translate(-3px,-1px) rotate(-1deg) scale(1.005)}80%{transform:translate(3px,1px) rotate(1deg) scale(1.005)}}
 .dot{width:18px;height:18px;background-color:var(--white);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px var(--white)}
+
+/* Neues Würfel-Aussehen (Größe unverändert) */
+.color-block{border-radius:18%;box-shadow:none}
+.color-block .dot{width:20%;height:20%;box-shadow:none}
+.color-block[style*="background-color: orange"]{background-color:#ff8c00!important}
