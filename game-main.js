@@ -110,23 +110,7 @@
 
             const status = document.createElement("div");
             status.className = "dice-rolling-status";
-            const rollingPhrases = [
-                "ROLLING...",
-                "FEELING LUCKY?",
-                "LET'S ROLL!",
-                "GOOD LUCK!",
-                "SHAKE IT!",
-                "FINGERS CROSSED!",
-                "ALMOST THERE...",
-                "HERE WE GO!",
-                "READY?",
-                "LUCK IS IN THE AIR!",
-                "ONE MORE ROLL!",
-                "BIG LUCK!",
-                "LET'S SEE!",
-                "ROLLING YOUR COLORS..."
-            ];
-            status.textContent = rollingPhrases[Math.floor(Math.random() * rollingPhrases.length)];
+            status.textContent = "LET'S GO!";
             resultDiv.appendChild(status);
 
             const blocks = [];
