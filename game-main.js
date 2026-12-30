@@ -110,7 +110,11 @@
 
             const status = document.createElement("div");
             status.className = "dice-rolling-status";
-            status.textContent = "LET'S GO!";
+            const rollSayings = ["LET'S GO!", "Good luck!", "You've got this!", "Fingers crossed!", "Here we go!", "Trust the roll!", "Your moment!", "Stay positive!", "Big energy!", "Believe in it!", "This could be it!", "Keep going!"];
+            // nie zweimal hintereinander derselbe Spruch
+            const choices = rollSayings.filter(text => text !== window.__legitDiceLastSaying);
+            window.__legitDiceLastSaying = choices[Math.floor(Math.random() * choices.length)];
+            status.textContent = window.__legitDiceLastSaying;
             resultDiv.appendChild(status);
 
             const blocks = [];

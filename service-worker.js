@@ -1,5 +1,5 @@
 // Legit Dice service worker - v5: remove old cached countdown/site assets.
-const CACHE_NAME = 'legit-dice-shell-v8';
+const CACHE_NAME = 'legit-dice-shell-v10';
 const APP_SHELL = ['/', '/index.html', '/manifest.json'];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
