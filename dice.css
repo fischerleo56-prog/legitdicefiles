@@ -1,5 +1,6 @@
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600&display=swap");
 .dice-result{margin:20px auto;padding:10px;width:90%;max-width:650px;display:flex;justify-content:center;align-items:center;gap:15px;flex-wrap:wrap;min-height:90px;position:relative}
-.dice-rolling-status{width:100%;text-align:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-weight:700;font-size:clamp(22px,3vw,30px);letter-spacing:.01em;line-height:1.2;margin:0 0 10px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.65),0 0 12px rgba(0,0,0,.35);animation:dice-roll-hide 0s linear .9s forwards}
+
 .color-block{width:90px;height:90px;border-radius:25px;border:10px solid var(--white);position:relative;background-color:#e0e0e0;box-shadow:6px 6px 12px rgba(0,0,0,.3),-4px -4px 10px var(--shadow-light);transition:none;animation:none;transform-style:preserve-3d}
 body.dice-focus-mode{overflow:hidden!important;cursor:default!important}
 body.dice-focus-mode>*{display:none!important;visibility:hidden!important}
@@ -7,14 +8,10 @@ body.dice-focus-mode>#diceResultArea{display:flex!important;visibility:visible!i
 body.dice-focus-mode #diceResultArea,body.dice-focus-mode #diceResultArea *{visibility:visible!important}
 body.dice-focus-mode #rollButton,body.dice-roll-active #rollButton{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 body.dice-focus-mode #diceResultArea{position:fixed!important;left:50%!important;top:42%!important;transform:translate(-50%,-50%)!important;z-index:999999!important;width:min(92vw,650px)!important;max-width:650px!important;min-height:120px!important;margin:0!important;padding:10px!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:15px!important}
-.rolling-dice{animation:dice-roll-shake .3s linear 1,dice-roll-hide 0s linear .9s forwards!important}
-.rolling-dice:nth-of-type(3n){--dice-shake-delay:-.06s;animation-delay:var(--dice-shake-delay),.9s!important}
-.rolling-dice:nth-of-type(3n + 1){--dice-shake-delay:-.12s;animation-delay:var(--dice-shake-delay),.9s!important}
-.color-block.color-block.rolling-dice{background-color:#ebebeb!important}
+
 .dice-clean-exit{animation:dice-clean-exit 0s forwards!important}
 @keyframes dice-clean-exit{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.985)}}
-@keyframes dice-roll-shake{0%{transform:translate(-2px,1px) rotate(-1deg)}25%{transform:translate(3px,0) rotate(-1deg)}50%{transform:translate(-1px,-1px) rotate(.8deg)}62.5%{transform:translate(1px,2px) rotate(0)}87.5%{transform:translate(1px,-2px) rotate(-1.4deg)}100%{transform:translate(0,0) rotate(0)}}
-@keyframes dice-roll-hide{to{opacity:0}}
+
 .dot{width:18px;height:18px;background-color:var(--white);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px var(--white)}
 
 /* Neues Würfel-Aussehen (Größe unverändert) */
@@ -29,5 +26,15 @@ body.dice-focus-mode #diceResultArea .color-block.color-block{box-sizing:border-
 body.dice-focus-mode #diceResultArea .color-block.color-block .dot{width:15px!important;height:15px!important}
 }
 
-/* Hintergrund in der Wurf-Ansicht entfaerbt, wie in der Vorlage */
-html:has(body.dice-focus-mode)::after{content:"";position:fixed;inset:0;z-index:999998;pointer-events:none;-webkit-backdrop-filter:grayscale(.85) brightness(1.08);backdrop-filter:grayscale(.85) brightness(1.08)}
+/* Wurf-Animation: Bild fuer Bild aus dem Referenzvideo (30 fps).
+   Alle Wuerfel springen gleichzeitig, 0,27 s lang, dann Stillstand bis 0,9 s. */
+.dice-rolling-status{width:100%;text-align:center;font-family:"Fredoka",system-ui,sans-serif;font-weight:600;font-size:clamp(28px,4vw,40px);line-height:1;margin:0 0 10px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.35),0 3px 12px rgba(0,0,0,.35);animation:dice-roll-hide 0s linear .9s forwards}
+.color-block.color-block.rolling-dice{background-color:#ebebeb!important;animation:dice-roll-jump .2667s step-end,dice-roll-hide 0s linear .9s forwards!important}
+@keyframes dice-roll-jump{
+0%{transform:translate(-2px,1px) rotate(-1deg)}
+25%{transform:translate(3px,1px) rotate(-1deg)}
+50%{transform:translate(-1px,-1px) rotate(1deg)}
+62.5%{transform:translate(1px,2px) rotate(0deg)}
+87.5%{transform:translate(1px,-2px) rotate(-1deg)}
+100%{transform:none}}
+@keyframes dice-roll-hide{to{opacity:0}}
