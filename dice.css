@@ -7,12 +7,13 @@ body.dice-focus-mode>#diceResultArea{display:flex!important;visibility:visible!i
 body.dice-focus-mode #diceResultArea,body.dice-focus-mode #diceResultArea *{visibility:visible!important}
 body.dice-focus-mode #rollButton,body.dice-roll-active #rollButton{display:none!important;visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 body.dice-focus-mode #diceResultArea{position:fixed!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;z-index:999999!important;width:min(92vw,650px)!important;max-width:650px!important;min-height:120px!important;margin:0!important;padding:10px!important;display:flex!important;flex-wrap:wrap!important;justify-content:center!important;align-items:center!important;gap:15px!important}
-.rolling-dice{animation:dice-roll-shake .27s linear 1,dice-roll-hide 0s linear .9s forwards!important}
+.rolling-dice{animation:dice-roll-shake .45s ease-in-out infinite!important}
+.color-block.rolling-dice:nth-child(odd){animation-delay:-.15s!important}
+.color-block.rolling-dice:nth-child(3n){animation-delay:-.3s!important}
 .color-block.color-block.rolling-dice{background-color:#ebebeb!important}
-.dice-clean-exit{animation:dice-clean-exit 0s forwards!important}
+.dice-clean-exit{animation:dice-clean-exit .1s ease-out forwards!important}
 @keyframes dice-clean-exit{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.985)}}
-@keyframes dice-roll-shake{0%{transform:translate(-2px,1px) rotate(-1deg)}25%{transform:translate(3px,0) rotate(-1deg)}50%{transform:translate(-1px,-1px) rotate(.8deg)}62.5%{transform:translate(1px,2px) rotate(0)}87.5%{transform:translate(1px,-2px) rotate(-1.4deg)}100%{transform:translate(0,0) rotate(0)}}
-@keyframes dice-roll-hide{to{opacity:0}}
+@keyframes dice-roll-shake{0%,50%,100%{transform:translateY(0) rotate(0)}25%{transform:translateY(-7px) rotate(-9deg)}75%{transform:translateY(-7px) rotate(9deg)}}
 .dot{width:18px;height:18px;background-color:var(--white);border-radius:50%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);box-shadow:0 0 10px var(--white)}
 
 /* Neues Würfel-Aussehen (Größe unverändert) */
@@ -25,4 +26,14 @@ body.dice-focus-mode #diceResultArea{position:fixed!important;left:50%!important
 body.dice-focus-mode #diceResultArea{gap:10px!important}
 body.dice-focus-mode #diceResultArea .color-block.color-block{box-sizing:border-box!important;width:90px!important;height:90px!important;border-width:9px!important;border-radius:16px!important}
 body.dice-focus-mode #diceResultArea .color-block.color-block .dot{width:15px!important;height:15px!important}
+}
+
+/* Wurf-Ansicht: Spruch immer als eigene Zeile über den Würfeln (nie als Würfel-Kachel) */
+#diceResultArea>.dice-rolling-status{display:flex;justify-content:center;flex:0 0 100%!important;width:100%!important;max-width:100%!important;min-width:0!important;min-height:18px;aspect-ratio:auto!important;white-space:nowrap}
+body.dice-focus-mode #diceResultArea>.dice-rolling-status[style*="none"]{display:flex!important;visibility:hidden!important}
+/* Handy: 1–3 Würfel in einer Reihe, 4 als 2×2, 5 als 3+2, 6 als 3+3 */
+@media (max-width:760px){
+body.dice-focus-mode #diceResultArea#diceResultArea{max-width:650px!important}
+body.dice-focus-mode #diceResultArea#diceResultArea:has(>:nth-child(5):last-child){max-width:190px!important}
+body.dice-focus-mode #diceResultArea#diceResultArea:has(>:nth-child(n+6):last-child){max-width:280px!important}
 }
