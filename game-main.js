@@ -173,18 +173,17 @@
 
             // Ergebnis sauber anzeigen. Danach verschwindet der Fokusmodus
             // und die komplette normale Seite kommt wieder zurück.
-            status.textContent = "";
-            status.style.display = "none";
+            const slowReveal = typeof window.odSlowRevealEnabled === "function" && window.odSlowRevealEnabled();
+            if (slowReveal) {
+                status.textContent = "";
+                status.style.display = "none";
+                blocks.forEach(block => {
+                    block.classList.remove("rolling-dice");
+                    void block.offsetWidth;
+                    block.classList.add("dice-clean-exit");
+                });
+                await new Promise(resolve => setTimeout(resolve, 100));
 
-            // Clean, very short exit of the dice before the normal page returns.
-            blocks.forEach(block => {
-                block.classList.remove("rolling-dice");
-                void block.offsetWidth;
-                block.classList.add("dice-clean-exit");
-            });
-            await new Promise(resolve => setTimeout(resolve, 100));
-
-            if (typeof window.odSlowRevealEnabled === "function" && window.odSlowRevealEnabled()) {
                 // Slow Reveal: show the authoritative colors one by one, left to right.
                 blocks.forEach(block => {
                     block.classList.remove("dice-clean-exit");
@@ -225,15 +224,18 @@
                     slowRevealSuccessAudio.volume = 0.85;
                     slowRevealSuccessAudio.play().catch(() => {});
                 } catch (_) {}
-            } else {
-                blocks.forEach((block, i) => {
-                    block.classList.remove("dice-clean-exit");
-                    block.style.backgroundColor = verifyColors[i];
-                    block.style.opacity = "1";
-                    block.querySelector('.dot').style.backgroundColor = '#FFFFFF';
-                });
             }
 
+            // Wuerfel-Ansicht und normale Seite werden ineinander ueberblendet.
+            const showPage = () => {
+                if (!slowReveal) {
+                    status.style.display = "none";
+                    blocks.forEach((block, i) => {
+                        block.classList.remove("rolling-dice");
+                        block.style.backgroundColor = verifyColors[i];
+                        block.querySelector('.dot').style.backgroundColor = '#FFFFFF';
+                    });
+                }
             if (originalNextSibling && originalNextSibling.parentNode === originalParent) {
                 originalParent.insertBefore(resultDiv, originalNextSibling);
             } else {
@@ -247,6 +249,9 @@
             rollButton.style.visibility = "";
             rollButton.style.opacity = "";
             rollButton.style.pointerEvents = "";
+            };
+            if (document.startViewTransition) await document.startViewTransition(showPage).updateCallbackDone;
+            else showPage();
             rollButton.disabled = false;
             diceRollInProgress = false;
 

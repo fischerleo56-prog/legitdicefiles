@@ -37,3 +37,4 @@ body.dice-focus-mode #diceResultArea .color-block.color-block .dot{width:15px!im
 62.5%{transform:translate(1px,2px) rotate(0deg)}
 87.5%{transform:translate(1px,-2px) rotate(-1deg)}
 100%{transform:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.45s}
