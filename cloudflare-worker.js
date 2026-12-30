@@ -1,4 +1,3 @@
-
 // Legit Dice Worker – Admin-Farbpanel + Rate Limit
 // Cloudflare-Secrets:
 // FIREBASE_SERVICE_ACCOUNT
@@ -13,7 +12,6 @@ const PRESENCE_TTL_MS = 90_000;
 const SETTINGS_PATH = 'colorSettings';
 const BANS_PATH = 'bannedCodes';
 const VIP_PATH = 'vipRooms';
-const IP_CODES_PATH = 'ipCodes';
 const ADMIN_TOKEN_TTL_SECONDS = 12 * 60 * 60;
 let cachedToken = null;
 
@@ -24,9 +22,13 @@ function cleanSettings(input) {
 
   let guaranteed = input?.guaranteed;
   if (!COLORS.includes(guaranteed) || !enabled.includes(guaranteed)) guaranteed = null;
+  const guaranteedCount = Number.isInteger(input?.guaranteedCount) &&
+    input.guaranteedCount >= 1 && input.guaranteedCount <= 6
+    ? input.guaranteedCount
+    : 1;
 
-  if (enabled.length === 0) return { enabled: COLORS.slice(), guaranteed: null };
-  return { enabled, guaranteed: guaranteed || null };
+  if (enabled.length === 0) return { enabled: COLORS.slice(), guaranteed: null, guaranteedCount: 1 };
+  return { enabled, guaranteed: guaranteed || null, guaranteedCount };
 }
 
 function validVerifyCode(id) {
@@ -50,7 +52,8 @@ function adminPage() {
 <div class="field"><label for="code">Verify Code</label><input id="code" maxlength="10" autocomplete="off" placeholder="Leer lassen = Standard für alle"><div class="hint">Ein Code ändert nur die Einstellungen dieses Verify Codes. Leer = globale Standardeinstellung.</div></div>
 <button id="load" class="secondary" type="button">Einstellungen laden</button>
 <div id="editor" class="hidden"><div class="field"><label>Erlaubte Farben</label><div class="colors" id="colors"></div></div>
-<div class="field"><label for="guaranteed">Garantierte Farbe pro Farb-Wurf</label><select id="guaranteed"><option value="">Keine Garantie</option><option value="red">Rot</option><option value="orange">Orange</option><option value="gold">Gold</option><option value="green">Grün</option><option value="blue">Blau</option><option value="purple">Lila</option></select><div class="hint">Die garantierte Farbe wird mindestens einmal in jedem Farb-Wurf ausgegeben.</div></div>
+<div class="field"><label for="guaranteed">Farbe, die im Farb-Wurf erscheinen soll</label><select id="guaranteed"><option value="">Keine Garantie</option><option value="red">Rot</option><option value="orange">Orange</option><option value="gold">Gold</option><option value="green">Grün</option><option value="blue">Blau</option><option value="purple">Lila</option></select><div class="hint">Die Farbe muss bei „Erlaubte Farben“ aktiviert sein.</div></div>
+<div class="field"><label for="guaranteedCount">Wie oft soll diese Farbe erscheinen?</label><select id="guaranteedCount"><option value="1">1 Mal</option><option value="2">2 Mal</option><option value="3">3 Mal</option><option value="4">4 Mal</option><option value="5">5 Mal</option><option value="6">6 Mal</option></select><div class="hint">Die Häufigkeit gilt pro Farb-Wurf. Sie kann höchstens so oft erscheinen, wie gewürfelt wird (maximal 6).</div></div>
 <button id="save" type="button">Einstellungen speichern</button></div><div class="status" id="status" role="status"></div></main>
 <script>
 const colors=[['red','Rot','#ef4444'],['orange','Orange','#f97316'],['gold','Gold','#eab308'],['green','Grün','#22c55e'],['blue','Blau','#3b82f6'],['purple','Lila','#a855f7']];
@@ -58,8 +61,8 @@ const $=id=>document.getElementById(id);
 let password='';
 $('colors').innerHTML=colors.map(([id,label,hex])=>'<label class="color"><input type="checkbox" value="'+id+'" checked><span class="dot" style="background:'+hex+'"></span>'+label+'</label>').join('');
 function target(){const c=$('code').value.trim();if(c&&!/^[A-Za-z0-9]{10}$/.test(c))throw new Error('Verify Code muss genau 10 Zeichen haben.');return c;}
-async function call(method){password=$('password').value;if(!password)throw new Error('Bitte Admin-Passwort eingeben.');const code=target();const url='/admin/settings'+(code?'?code='+encodeURIComponent(code):'');const opts={method,headers:{'X-Admin-Password':password,'Content-Type':'application/json'}};if(method==='POST')opts.body=JSON.stringify({enabled:[...document.querySelectorAll('#colors input:checked')].map(x=>x.value),guaranteed:$('guaranteed').value||null});const r=await fetch(url,opts);const data=await r.json();if(!r.ok)throw new Error(data.error||'Anfrage fehlgeschlagen');return data;}
-$('load').onclick=async()=>{try{$('status').textContent='Lade…';const d=await call('GET');const s=d.settings;$('colors').querySelectorAll('input').forEach(x=>x.checked=s.enabled.includes(x.value));$('guaranteed').value=s.guaranteed||'';$('editor').classList.remove('hidden');$('status').textContent='Einstellungen geladen.';}catch(e){$('status').textContent=e.message;}};
+async function call(method){password=$('password').value;if(!password)throw new Error('Bitte Admin-Passwort eingeben.');const code=target();const url='/admin/settings'+(code?'?code='+encodeURIComponent(code):'');const opts={method,headers:{'X-Admin-Password':password,'Content-Type':'application/json'}};if(method==='POST'){const enabled=[...document.querySelectorAll('#colors input:checked')].map(x=>x.value);const guaranteed=$('guaranteed').value||null;if(guaranteed&&!enabled.includes(guaranteed))throw new Error('Die gewählte Farbe muss bei „Erlaubte Farben“ aktiviert sein.');opts.body=JSON.stringify({enabled,guaranteed,guaranteedCount:Number($('guaranteedCount').value)});}const r=await fetch(url,opts);const data=await r.json();if(!r.ok)throw new Error(data.error||'Anfrage fehlgeschlagen');return data;}
+$('load').onclick=async()=>{try{$('status').textContent='Lade…';const d=await call('GET');const s=d.settings;$('colors').querySelectorAll('input').forEach(x=>x.checked=s.enabled.includes(x.value));$('guaranteed').value=s.guaranteed||'';$('guaranteedCount').value=String(s.guaranteedCount||1);$('editor').classList.remove('hidden');$('status').textContent='Einstellungen geladen.';}catch(e){$('status').textContent=e.message;}};
 $('save').onclick=async()=>{try{$('status').textContent='Speichere…';await call('POST');$('status').textContent='Gespeichert. Die Regeln gelten ab dem nächsten Wurf.';}catch(e){$('status').textContent=e.message;}};
 </script></body></html>`;
 }
@@ -348,7 +351,7 @@ async function checkTikTokLive(username) {
   }
 }
 
-// Code, der sich rechnerisch aus der IP ergibt. Die IP selbst wird nicht gespeichert.
+// Fester Verify Code pro IP-Adresse. Die IP selbst wird nicht gespeichert.
 async function codeForIp(request, env) {
   let ip = request.headers.get('CF-Connecting-IP') || '0.0.0.0';
 
@@ -363,44 +366,13 @@ async function codeForIp(request, env) {
     ip = full.slice(0, 4).map(x => parseInt(x, 16).toString(16)).join(':');
   }
 
-  return keyedChars(env, ip, 10);
-}
-
-async function keyedChars(env, text, length) {
   const secret = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT).private_key;
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret),
     { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
 
-  const hash = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(text)));
+  const hash = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ip)));
 
-  return Array.from(hash.slice(0, length), x => ABC[x % ABC.length]).join('');
-}
-
-// Geräte-Schlüssel "Code.Unterschrift": Ohne gültige Unterschrift kann sich
-// niemand den (öffentlich gezeigten) Code eines anderen eintragen.
-async function deviceKey(env, code) {
-  return code + '.' + await keyedChars(env, 'device:' + code, 32);
-}
-
-// Ein einmal vergebener Code bleibt: zuerst zählt der Code des Geräts (auch bei
-// neuer IP), sonst der für diese IP gespeicherte Code.
-async function identify(request, env) {
-  const sent = new URL(request.url).searchParams.get('device') || '';
-  const sentCode = sent.split('.')[0];
-  const own = validVerifyCode(sentCode) && safeEqual(sent, await deviceKey(env, sentCode))
-    ? sentCode : null;
-
-  const computed = await codeForIp(request, env);
-  const path = IP_CODES_PATH + '/' + computed;
-  let ipCode = await db(env, path);
-
-  if (!validVerifyCode(ipCode)) {
-    ipCode = own || computed;
-    await db(env, path, { method: 'PUT', body: JSON.stringify(ipCode) });
-  }
-
-  const id = own || ipCode;
-  return { id, ipCode, device: await deviceKey(env, id) };
+  return Array.from(hash.slice(0, 10), x => ABC[x % ABC.length]).join('');
 }
 
 export default {
@@ -659,11 +631,10 @@ export default {
         });
       }
 
-      // VIP-Room: gehört zum Verify Code des Besuchers.
+      // VIP-Room: der Code wird aus der IP berechnet, gilt also für die ganze IP.
       if (url.pathname === '/vip' && request.method === 'GET') {
-        const { id, device } = await identify(request, env);
-        const vip = await db(env, VIP_PATH + '/' + id);
-        return reply(vip ? { device, name: vip.name, image: vip.image } : { device });
+        const vip = await db(env, VIP_PATH + '/' + await codeForIp(request, env));
+        return reply(vip ? { name: vip.name, image: vip.image } : {});
       }
 
       if (url.pathname === '/admin/vip') {
@@ -732,11 +703,9 @@ export default {
           ? 1
           : Math.max(1, Math.min(6, Math.floor(Number(body.count)) || 1));
 
-        const { id, ipCode, device } = await identify(request, env);
+        const id = await codeForIp(request, env);
 
-        // Eine Sperre gilt für den Code des Geräts und für den Code der IP.
-        if (await db(env, BANS_PATH + '/' + id) ||
-            (ipCode !== id && await db(env, BANS_PATH + '/' + ipCode)))
+        if (await db(env, BANS_PATH + '/' + id))
           return reply({ error: 'Dieser Verify Code wurde gesperrt.', code: 'BANNED' }, 403);
 
         // Rate Limit: ein erfolgreicher Wurf alle 3 Sekunden pro Verify Code.
@@ -758,10 +727,25 @@ export default {
           const settings = await readColorSettings(env, id);
           const items = settings.enabled;
 
-          results = Array.from({ length: count }, () => items[randomIndex(items.length)]);
+          if (settings.guaranteed) {
+            const guaranteedCount = Math.min(count, settings.guaranteedCount);
+            const alternatives = items.filter(color => color !== settings.guaranteed);
+            results = Array.from({ length: guaranteedCount }, () => settings.guaranteed);
 
-          if (settings.guaranteed)
-            results[randomIndex(count)] = settings.guaranteed;
+            if (alternatives.length) {
+              results.push(...Array.from({ length: count - guaranteedCount },
+                () => alternatives[randomIndex(alternatives.length)]));
+            } else {
+              results = Array.from({ length: count }, () => settings.guaranteed);
+            }
+
+            for (let i = results.length - 1; i > 0; i--) {
+              const j = randomIndex(i + 1);
+              [results[i], results[j]] = [results[j], results[i]];
+            }
+          } else {
+            results = Array.from({ length: count }, () => items[randomIndex(items.length)]);
+          }
         }
 
         const roll = { t: Date.now(), mode: body.mode, results };
@@ -774,13 +758,12 @@ export default {
           body: JSON.stringify(roll)
         });
 
-        return reply({ id, device, ...roll });
+        return reply({ id, ...roll });
       }
 
       if (url.pathname === '/history' && request.method === 'GET') {
         const asked = url.searchParams.get('id');
-        const me = asked === null ? await identify(request, env) : null;
-        const id = asked ?? me.id;
+        const id = asked ?? await codeForIp(request, env);
 
         if (!/^[A-Za-z0-9]{10}$/.test(id))
           return reply({ error: 'Ungültiger Verify Code' }, 400);
@@ -794,7 +777,6 @@ export default {
 
         return reply({
           id,
-          device: me?.device,
           rolls: rolls.sort((a, b) => b.t - a.t).slice(0, 50)
         });
       }
