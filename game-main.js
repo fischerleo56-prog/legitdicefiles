@@ -148,6 +148,9 @@
             // Starte den Sound sofort beim Roll-Again-Klick.
             const soundDone = playDiceRollSound();
 
+            // Wurf-Ansicht immer gleich lang, auch bei stummem Ton (mit den 100 ms danach ca. 1,67 s).
+            const minShow = new Promise(resolve => setTimeout(resolve, 1570));
+
             // Genau ein zufälliger Spruch pro Roll – er bleibt während des gesamten Rolls gleich.
 
             // Farben parallel im Hintergrund bestimmen, aber erst nach dem Sound zeigen.
@@ -163,7 +166,7 @@
             });
 
             try {
-                await Promise.all([colorPromise, soundDone]);
+                await Promise.all([colorPromise, soundDone, minShow]);
             } catch (error) {
                 originalParent.insertBefore(resultDiv, originalNextSibling);
                 resultDiv.innerHTML = "";
