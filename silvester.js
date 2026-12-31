@@ -2,15 +2,16 @@
 (() => {
   'use strict';
   const TEST = !!window.SILVESTER_TEST;
+  const SHOW_TEST = TEST && new URLSearchParams(location.search).has('show');
   // Song: Drop bei 29,95 s = 0:00:00. Alles rechnet in Taktschlägen.
-  const BEAT = 501.5, DROP = 29950, SHOW = 224 * BEAT, LOOP = 32 * BEAT; // Show 112 s, Drop-Teil wiederholt sich
+  const BEAT = 501.5, DROP = 29950, SHOW = 20000, SHOW_STEPS = 224, LOOP = 32 * BEAT; // Show 20 s, Drop-Teil wiederholt sich
   // Schläge je Zahl 10 → 1: wird langsamer, zusammen 40 Schläge (20 s)
   const STEPS = [2,2,2,4,4,4,4,4,6,8].map(n => n * BEAT);
   const FINALE = STEPS.reduce((a, b) => a + b);
   const INTRO = 20000; // 20 s Intro nach der 0
   const GREET = {"af": "Gelukkige Nuwejaar!", "am": "መልካም አዲስ ዓመት!", "ar": "سنة جديدة سعيدة!", "az": "Yeni iliniz mübarək!", "be": "З Новым годам!", "bg": "Честита Нова година!", "bn": "শুভ নববর্ষ!", "bs": "Sretna Nova godina!", "ca": "Feliç Any Nou!", "ceb": "Malipayong Bag-ong Tuig!", "co": "Bon capu d’annu!", "cs": "Šťastný nový rok!", "cy": "Blwyddyn Newydd Dda!", "da": "Godt nytår!", "de": "Frohes neues Jahr!", "el": "Καλή Χρονιά!", "en": "Happy New Year!", "eo": "Feliĉan novan jaron!", "es": "¡Feliz Año Nuevo!", "et": "Head uut aastat!", "eu": "Urte berri on!", "fa": "سال نو مبارک!", "fi": "Hyvää uutta vuotta!", "fr": "Bonne année !", "fy": "Lokkich Nijjier!", "ga": "Athbhliain faoi mhaise!", "gd": "Bliadhna mhath ùr!", "gl": "Feliz Aninovo!", "gu": "નવા વર્ષની શુભકામના!", "ha": "Barka da sabuwar shekara!", "haw": "Hauʻoli Makahiki Hou!", "he": "שנה טובה!", "hi": "नया साल मुबारक!", "hmn": "Nyob zoo xyoo tshiab!", "hr": "Sretna Nova godina!", "ht": "Bòn Ane!", "hu": "Boldog új évet!", "hy": "Շնորհավոր Նոր տարի!", "id": "Selamat Tahun Baru!", "ig": "Obi ụtọ n’afọ ọhụrụ!", "is": "Gleðilegt nýtt ár!", "it": "Buon anno!", "ja": "明けましておめでとう！", "jv": "Sugeng warsa enggal!", "ka": "გილოცავთ ახალ წელს!", "kk": "Жаңа жылыңызбен!", "km": "រីករាយឆ្នាំថ្មី!", "kn": "ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು!", "ko": "새해 복 많이 받으세요!", "ku": "Sersala we pîroz be!", "ky": "Жаңы жылыңыздар менен!", "la": "Felix sit annus novus!", "lb": "E gutt neit Joer!", "lo": "ສະບາຍດີປີໃໝ່!", "lt": "Laimingų Naujųjų metų!", "lv": "Laimīgu Jauno gadu!", "mg": "Arahaba tratry ny taona!", "mi": "Ngā mihi o te tau hou!", "mk": "Среќна Нова година!", "ml": "പുതുവത്സരാശംസകൾ!", "mn": "Шинэ жилийн мэнд хүргэе!", "mr": "नवीन वर्षाच्या शुभेच्छा!", "ms": "Selamat Tahun Baharu!", "mt": "Is-Sena t-Tajba!", "my": "ပျော်ရွှင်ဖွယ် နှစ်သစ်ဖြစ်ပါစေ!", "ne": "नयाँ वर्षको शुभकामना!", "nl": "Gelukkig nieuwjaar!", "no": "Godt nyttår!", "ny": "Chaka chatsopano chabwino!", "or": "ନୂତନ ବର୍ଷର ଶୁଭେଚ୍ଛା!", "pa": "ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ!", "pl": "Szczęśliwego Nowego Roku!", "ps": "نوی کال مو مبارک شه!", "pt": "Feliz Ano Novo!", "ro": "La mulți ani!", "ru": "С Новым годом!", "rw": "Umwaka mushya muhire!", "sd": "نئون سال مبارڪ!", "si": "සුබ අලුත් අවුරුද්දක් වේවා!", "sk": "Šťastný nový rok!", "sl": "Srečno novo leto!", "sm": "Manuia le Tausaga Fou!", "sn": "Goredzva rakanaka!", "so": "Sanad wanaagsan!", "sq": "Gëzuar Vitin e Ri!", "sr": "Срећна Нова година!", "st": "Selemo se setjha se monate!", "su": "Wilujeng taun anyar!", "sv": "Gott nytt år!", "sw": "Heri ya Mwaka Mpya!", "ta": "புத்தாண்டு வாழ்த்துக்கள்!", "te": "నూతన సంవత్సర శుభాకాంక్షలు!", "tg": "Соли нав муборак!", "th": "สวัสดีปีใหม่!", "tk": "Täze ýyl gutly bolsun!", "tl": "Manigong Bagong Taon!", "tr": "Mutlu Yıllar!", "tt": "Яңа ел белән!", "ug": "يېڭى يىلىڭلارغا مۇبارەك بولسۇن!", "uk": "З Новим роком!", "ur": "نیا سال مبارک!", "uz": "Yangi yilingiz bilan!", "vi": "Chúc mừng năm mới!", "xh": "Nyaka omtsha omhle!", "yi": "אַ גוט ניַי יאָר!", "yo": "Ẹ kú ọdún tuntun!", "zh-CN": "新年快乐！", "zh-TW": "新年快樂！", "zu": "Unyaka omusha omuhle!"};
   const greet = GREET[window.LEGIT_LANG] || GREET.en;
-  let target, box, shown, lastBeat, falls = [];
+  let target, box, shown, lastBeat, showStarted = false, falls = [];
 
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -48,9 +49,10 @@
     if (!ac) return;
     soundBtn.style.display = ac.state === 'running' ? 'none' : '';
     const pos = (Date.now() - target + DROP) / 1000 + (ac.outputLatency || 0);
-    if (pos >= (DROP + SHOW + INTRO) / 1000) { soundBtn.remove(); return; }
+    const total = DROP + (TEST && !SHOW_TEST ? INTRO : showStarted ? SHOW : INTRO + SHOW);
+    if (pos >= total / 1000) { soundBtn.remove(); return; }
     if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE) / 1000 - 3) return;
-    const t = ac.currentTime, zero = t - pos, end = zero + (DROP + SHOW + INTRO) / 1000;
+    const t = ac.currentTime, zero = t - pos, end = zero + total / 1000;
     const first = (DROP - FINALE) / 1000; // Musik erst ab 20 s vor 0 Uhr
     const from = Math.max(t, zero + first);
     const a = DROP / 1000, len = LOOP / 1000;
@@ -406,6 +408,7 @@
     // außerhalb von <body>, damit der Fokus-Modus der Würfel ihn nicht ausblendet
     document.documentElement.append(font, css, box);
     music();
+    if (SHOW_TEST) { party(); return; }
     tick();
   }
 
@@ -472,12 +475,13 @@
         [{transform:'none'},
          {transform:`translate(${x * .05}px,-25px) rotate(${r * .08}deg)`, offset:.2},
          {transform:`translate(${x}px,${innerHeight * 1.6}px) rotate(${r}deg)`}],
-        {duration:2200, delay:(i % 8) * BEAT / 4, easing:'cubic-bezier(.5,0,.9,.6)', fill:'forwards'}));
+        {duration:400, delay:(i % 8) * 15, easing:'cubic-bezier(.5,0,.9,.6)', fill:'forwards'}));
     });
   }
 
-  // Live-Show ab 0 Uhr (5 Akte zu je 32 Schlägen): Würfel-Supernova, Würfel-Meteore, Drohnenshow, Finale
+  // Live-Show ab 0 Uhr: Würfel-Supernova, Würfel-Meteore, Drohnenshow, Finale
   function party() {
+    showStarted = true;
     collapse();
     const s = stage(), {w, h, S, sea, num, year, hello, cv, front} = s;
     num.style.display = 'none';
@@ -486,12 +490,12 @@
     const de = window.LEGIT_LANG === 'de';
     const add = (css, parent = box) => { const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;right:0;pointer-events:none;' + css; parent.append(el); return el; };
     for (const side of ['top', 'bottom'])
-      add(`${side}:0;height:7vh;background:#000`).animate([{height:0}, {height:'7vh'}], {duration:2500, easing:'cubic-bezier(.7,0,.2,1)'});
+      add(`${side}:0;height:7vh;background:#000`).animate([{height:0}, {height:'7vh'}], {duration:450, easing:'cubic-bezier(.7,0,.2,1)'});
     const caption = add('bottom:12vh;font:700 min(6vw,34px) Cinzel,Georgia,serif;color:#ffeac0;text-shadow:0 0 24px #ffab3d;opacity:0;padding:0 12px');
     const say = (german, english) => {
       caption.textContent = de ? german : english;
       caption.animate([{opacity:0, letterSpacing:'.6em', filter:'blur(12px)'}, {opacity:1, letterSpacing:'.2em', filter:'blur(0)', offset:.25},
-        {opacity:1, letterSpacing:'.16em', offset:.8}, {opacity:0, letterSpacing:'.12em', filter:'blur(8px)'}], {duration:5500, easing:'ease-out'});
+        {opacity:1, letterSpacing:'.16em', offset:.8}, {opacity:0, letterSpacing:'.12em', filter:'blur(8px)'}], {duration:1000, easing:'ease-out'});
     };
     const chapters = {32:['Die Würfel fallen', 'The dice are falling'], 64:['Tausend Lichter', 'A thousand lights'],
       128:['Abflug ins neue Jahr', 'Warp into the new year'], 160:['Deine Glücksgalaxie', 'Your lucky galaxy'], 196:['Das große Finale', 'The grand finale']};
@@ -584,7 +588,7 @@
     };
 
     s.onPaint((g, dt) => {
-      const b = (Date.now() - target) / BEAT;
+      const b = Math.max(0, (Date.now() - target) / SHOW * SHOW_STEPS);
       spin += .022 * dt;
       // Suchscheinwerfer
       if (b < 64 || b >= 192) {
@@ -626,45 +630,52 @@
     });
 
     s.onFrame(() => {
-      const b = (Date.now() - target) / BEAT, beat = Math.floor(b), act = Math.max(0, Math.min(6, b / 32 | 0)), p = beat - act * 32;
+      sync();
+      const b = Math.max(0, (Date.now() - target) / SHOW * SHOW_STEPS);
+      const currentBeat = Math.min(SHOW_STEPS - 1, Math.floor(b));
       box.style.background = b < 6 ? 'transparent' : ''; // Seite fällt sichtbar auseinander
       const title = (b >= 3 && b < 28) || b >= 217;
       if ((year.style.visibility === 'hidden') === title) {
         year.style.visibility = hello.style.visibility = title ? '' : 'hidden';
-        if (title) for (const el of [year, hello]) el.animate([{opacity:0, scale:3}, {opacity:1, scale:1}], {duration:900, easing:'cubic-bezier(.2,.9,.3,1)'});
+        if (title) for (const el of [year, hello]) el.animate([{opacity:0, scale:3}, {opacity:1, scale:1}], {duration:250, easing:'cubic-bezier(.2,.9,.3,1)'});
       }
-      if (beat === fired) return;
-      const first = fired === undefined;
-      fired = beat;
-      if (chapters[beat]) say(...chapters[beat]);
-      if (beat === 192) { nova(w / 2, h * .45); caption.style.zIndex = 1; }
-      if (first && b < 4) { nova(w / 2, h * .42); [.05,.28,.72,.95].forEach(x => s.fountain(w * x, 0)); }
-      if (act === 0 && p > 3) { s.rocket(any()); if (p % 4 === 0) { s.rocket('peony'); shock(w * R(), h * .3); } }
-      if (act === 1) {
-        if (p % 4 === 0 && p < 30) {
-          const left = p % 8 === 0;
-          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02)});
+      if (currentBeat === fired) return;
+      const from = fired === undefined ? currentBeat : Math.max(fired + 1, currentBeat - 4);
+      for (let beat = from; beat <= currentBeat; beat++) {
+        const act = Math.min(6, beat / 32 | 0), p = beat - act * 32;
+        const first = fired === undefined;
+        fired = beat;
+        if (chapters[beat]) say(...chapters[beat]);
+        if (beat === 192) { nova(w / 2, h * .45); caption.style.zIndex = 1; }
+        if (first && b < 4) { nova(w / 2, h * .42); [.05,.28,.72,.95].forEach(x => s.fountain(w * x, 0)); }
+        if (act === 0 && p > 3) { s.rocket(any()); if (p % 4 === 0) { s.rocket('peony'); shock(w * R(), h * .3); } }
+        if (act === 1) {
+          if (p % 4 === 0 && p < 30) {
+            const left = p % 8 === 0;
+            meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02)});
+          }
+          if (p % 2 === 0) s.rocket(p % 4 ? 'palm' : 'willow', undefined, undefined, 1.1, 0);
         }
-        if (p % 2 === 0) s.rocket(p % 4 ? 'palm' : 'willow', undefined, undefined, 1.1, 0);
-      }
-      if ((act === 2 || act === 3) && p % 4 === 0) { s.fountain(w * .04, 0, .08); s.fountain(w * .96, 0, -.08); }
-      if (act === 3 && p >= 24) { s.rocket(any()); s.rocket(any()); }
-      if (act === 3 && p === 31) shock(w / 2, h * .36);
-      if (act === 6) {
-        if (p === 24) nova(w / 2, h * .4);
-        s.rocket(any()); s.rocket(any(), undefined, undefined, p >= 16 ? 1.3 : 1);
-        if (p >= 24) s.rocket('willow', undefined, h * (.08 + R() * .2), 1.4, 0);
-        if (p % 2 === 0) s.fountain(w * (.1 + (p % 16) / 20), 0);
+        if ((act === 2 || act === 3) && p % 4 === 0) { s.fountain(w * .04, 0, .08); s.fountain(w * .96, 0, -.08); }
+        if (act === 3 && p >= 24) { s.rocket(any()); s.rocket(any()); }
+        if (act === 3 && p === 31) shock(w / 2, h * .36);
+        if (act === 6) {
+          if (p === 24) nova(w / 2, h * .4);
+          s.rocket(any()); s.rocket(any(), undefined, undefined, p >= 16 ? 1.3 : 1);
+          if (p >= 24) s.rocket('willow', undefined, h * (.08 + R() * .2), 1.4, 0);
+          if (p % 2 === 0) s.fountain(w * (.1 + (p % 16) / 20), 0);
+        }
       }
     });
-    // Ende zusammen mit der Musik, vorher nicht abbrechbar
+    // Ausblenden innerhalb der Showdauer
     setTimeout(() => {
       soundBtn?.remove();
-      box.animate([{opacity:1}, {opacity:0}], {duration:1250, fill:'forwards'})
+      const fade = Math.max(0, Math.min(700, target + SHOW - Date.now()));
+      box.animate([{opacity:1}, {opacity:0}], {duration:fade, fill:'forwards'})
         .onfinish = () => { s.stop(); box.remove(); };
       box.style.pointerEvents = 'none';
-      falls.forEach(a => { a.effect.updateTiming({delay:0, duration:1250}); a.reverse(); a.onfinish = () => a.cancel(); });
-    }, Math.max(0, target + SHOW - Date.now()));
+      falls.forEach(a => { a.effect.updateTiming({delay:0, duration:fade}); a.reverse(); a.onfinish = () => a.cancel(); });
+    }, Math.max(0, target + SHOW - 700 - Date.now()));
   }
 
   // erst starten, wenn der Ladebildschirm weg ist
