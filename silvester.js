@@ -3,7 +3,7 @@
   'use strict';
   const TEST = !!window.SILVESTER_TEST;
   // Song: Drop bei 29,95 s = 0:00:00. Alles rechnet in Taktschlägen.
-  const BEAT = 501.5, DROP = 29950, SHOW = 160 * BEAT, LOOP = 32 * BEAT; // Show 80 s, Drop-Teil wiederholt sich
+  const BEAT = 501.5, DROP = 29950, SHOW = 224 * BEAT, LOOP = 32 * BEAT; // Show 112 s, Drop-Teil wiederholt sich
   // Schläge je Zahl 10 → 1: wird langsamer, zusammen 40 Schläge (20 s)
   const STEPS = [2,2,2,4,4,4,4,4,6,8].map(n => n * BEAT);
   const FINALE = STEPS.reduce((a, b) => a + b);
@@ -139,6 +139,9 @@
           if (R() < .13) { k.fillStyle = R() < .8 ? '#e8b560' : '#cfe0ff'; k.globalAlpha = .35 + R() * .5; k.fillRect(wx, wy, 2, 3); k.globalAlpha = 1; }
       x += bw;
     }
+    const soft = document.createElement('canvas');
+    soft.width = Math.ceil(w / 7); soft.height = Math.ceil(h / 7);
+    const sg = soft.getContext('2d');
     let bits = [], rockets = [], last = performance.now(), t = 0;
     const add = (x, y, vx, vy, c, life, drag = .955, grav = .045, size = 2, fl = 0) => {
       if (bits.length < 3500) bits.push({x, y, vx, vy, c, life, max:life, drag, grav:grav * S / 700, size, fl});
@@ -221,10 +224,14 @@
         f.globalAlpha = .5 * (1 - y / (h - sea));
         f.drawImage(cv, 0, (sea - y * 3 - 3) * d, w * d, 3 * d, Math.sin(y * .35 + t * .08) * (1 + y * .08), sea + y, w, 3);
       }
-      f.globalAlpha = 1; f.drawImage(city, 0, 0, w, h);
+      f.globalAlpha = 1;
+      sg.clearRect(0, 0, soft.width, soft.height); sg.drawImage(cv, 0, 0, soft.width, soft.height);
+      f.globalCompositeOperation = 'lighter'; f.globalAlpha = .7; f.drawImage(soft, 0, 0, w, h);
+      f.globalCompositeOperation = 'source-over'; f.globalAlpha = 1;
+      f.drawImage(city, 0, 0, w, h);
       paint?.(f, dt);
       quake *= .9 ** dt;
-      cv.style.transform = front.style.transform = quake > .5 ? `translate(${(R() - .5) * quake}px,${(R() - .5) * quake}px)` : '';
+      cv.style.transform = front.style.transform = `translate(${(R() - .5) * quake}px,${(R() - .5) * quake}px) scale(${1.035 + .03 * Math.sin(t * .006)})`;
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
@@ -334,6 +341,61 @@
     num.style.display = 'none';
     const big = ['peony','willow','ring','crackle','palm'], any = () => big[R() * 5 | 0];
     let fired, spin = 0, waves = [], meteors = [], texts = {};
+    const de = window.LEGIT_LANG === 'de';
+    const add = (css, parent = box) => { const el = document.createElement('div'); el.style.cssText = 'position:absolute;left:0;right:0;pointer-events:none;' + css; parent.append(el); return el; };
+    for (const side of ['top', 'bottom'])
+      add(`${side}:0;height:7vh;background:#000`).animate([{height:0}, {height:'7vh'}], {duration:2500, easing:'cubic-bezier(.7,0,.2,1)'});
+    const caption = add('bottom:12vh;font:700 min(6vw,34px) Cinzel,Georgia,serif;color:#ffeac0;text-shadow:0 0 24px #ffab3d;opacity:0;padding:0 12px');
+    const say = (german, english) => {
+      caption.textContent = de ? german : english;
+      caption.animate([{opacity:0, letterSpacing:'.6em', filter:'blur(12px)'}, {opacity:1, letterSpacing:'.2em', filter:'blur(0)', offset:.25},
+        {opacity:1, letterSpacing:'.16em', offset:.8}, {opacity:0, letterSpacing:'.12em', filter:'blur(8px)'}], {duration:5500, easing:'ease-out'});
+    };
+    const chapters = {32:['Die Würfel fallen', 'The dice are falling'], 64:['Tausend Lichter', 'A thousand lights'],
+      128:['Abflug ins neue Jahr', 'Warp into the new year'], 160:['Deine Glücksgalaxie', 'Your lucky galaxy'], 196:['Das große Finale', 'The grand finale']};
+
+    // Warpflug durch Sterne und Lichtportale
+    const stars = Array.from({length:420}, () => ({x:R() * 2 - 1, y:R() * 2 - 1, z:R()}));
+    const warp = (g, k, dt) => {
+      const cx = w / 2, cy = h * .45, speed = .004 + .022 * Math.sin(Math.PI * k);
+      g.globalCompositeOperation = 'lighter'; g.lineCap = 'round';
+      for (const o of stars) {
+        const old = o.z;
+        o.z -= speed * dt;
+        if (o.z <= .04) { o.z = 1; o.x = R() * 2 - 1; o.y = R() * 2 - 1; continue; }
+        g.strokeStyle = o.x > 0 ? '#cfe0ff' : '#ffe2b0'; g.lineWidth = (1 - o.z) * 3;
+        g.beginPath(); g.moveTo(cx + o.x / (old + speed * 4) * w * .3, cy + o.y / (old + speed * 4) * h * .3);
+        g.lineTo(cx + o.x / o.z * w * .3, cy + o.y / o.z * h * .3); g.stroke();
+      }
+      for (let i = 0; i < 6; i++) { // Portale
+        const z = 1 - ((k * 9 + i / 6) % 1), r = S * .09 / (z + .06);
+        for (const [width, alpha] of [[14, .12], [3, .8]]) {
+          g.strokeStyle = `rgba(255,190,90,${alpha * (1 - z)})`; g.lineWidth = width;
+          g.beginPath(); g.arc(cx, cy, r, spin + i, spin + i + TAU * .82); g.stroke();
+        }
+      }
+      g.globalCompositeOperation = 'source-over';
+      die(g, cx + Math.sin(spin) * S * .05, cy + Math.cos(spin * 1.3) * S * .04, S * .07, spin * 2, spin * 2.6, .8);
+    };
+
+    // Spiralgalaxie, fällt am Ende in den Würfel zusammen
+    const galaxy = Array.from({length:1600}, (_, i) => {
+      const r = R() ** .7;
+      return {r, a:(i % 4) * TAU / 4 + r * 5 + (R() - .5) * .7, y:(R() - .5) * .12 * (1 - r), c:['#fff3d0','#ffc25e','#8fb4ff','#ff6a5a'][R() * 4 | 0]};
+    });
+    const milky = (g, k) => {
+      const cx = w / 2, cy = h * .45, size = Math.max(S * .55, w * .42) * Math.min(1, k * 3) * (k > .8 ? Math.max(0, (1 - k) / .2) ** 2 : 1);
+      const turnA = spin * .5 + (k > .8 ? (k - .8) ** 2 * 200 : 0);
+      g.globalCompositeOperation = 'lighter';
+      for (const o of galaxy) {
+        const a = o.a + turnA * (1.4 - o.r), z = Math.sin(a) * o.r;
+        g.fillStyle = o.c; g.globalAlpha = .5 + .5 * R();
+        const d = 1.5 + (z + 1) * 1.1;
+        g.fillRect(cx + Math.cos(a) * o.r * size, cy + (z * .42 + o.y) * size, d, d);
+      }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      die(g, cx, cy, S * (.05 + .14 * k * k), spin * (1 + k * 3), spin * (1.4 + k * 4), .4 + k);
+    };
     const shock = (x, y) => waves.push({x, y, r:0});
 
     // Die große Explosion: Feuerball in alle Richtungen
@@ -383,7 +445,7 @@
       const b = (Date.now() - target) / BEAT;
       spin += .022 * dt;
       // Suchscheinwerfer
-      if (b < 64 || b >= 128) {
+      if (b < 64 || b >= 192) {
         g.globalCompositeOperation = 'lighter';
         for (let i = 0; i < 5; i++) {
           const x = w * (.1 + i * .2), a = -Math.PI / 2 + Math.sin(b * .2 + i * 1.9) * .55, len = h;
@@ -405,9 +467,13 @@
         return false;
       });
       if (b >= 64 && b < 128) drone(g, b, dt);
+      if (b >= 128 && b < 192) { // Weltall: blendet über die Stadt
+        g.fillStyle = `rgba(2,3,14,${Math.min(.97, (b - 128) / 3, (192 - b) / 2)})`; g.fillRect(0, 0, w, h);
+        if (b < 160) warp(g, (b - 128) / 32, dt); else milky(g, (b - 160) / 32);
+      }
       // Finale: der Riesenwürfel kehrt zurück, wächst und explodiert bei Schlag 152
-      if (b >= 128 && b < 152) {
-        const k = (b - 128) / 24;
+      if (b >= 192 && b < 216) {
+        const k = (b - 192) / 24;
         die(g, w / 2, sea - (sea - h * .4) * Math.min(1, k * 2), S * (.08 + .18 * k), spin * (1 + k * 5), spin * (2 + k * 6), .5 + k);
       }
       waves = waves.filter(o => (o.r += S * .035 * dt) < S * 1.3);
@@ -418,9 +484,9 @@
     });
 
     s.onFrame(() => {
-      const b = (Date.now() - target) / BEAT, beat = Math.floor(b), act = Math.max(0, Math.min(4, b / 32 | 0)), p = beat - act * 32;
+      const b = (Date.now() - target) / BEAT, beat = Math.floor(b), act = Math.max(0, Math.min(6, b / 32 | 0)), p = beat - act * 32;
       box.style.background = b < 6 ? 'transparent' : ''; // Seite fällt sichtbar auseinander
-      const title = (b >= 3 && b < 28) || b >= 153;
+      const title = (b >= 3 && b < 28) || b >= 217;
       if ((year.style.visibility === 'hidden') === title) {
         year.style.visibility = hello.style.visibility = title ? '' : 'hidden';
         if (title) for (const el of [year, hello]) el.animate([{opacity:0, scale:3}, {opacity:1, scale:1}], {duration:900, easing:'cubic-bezier(.2,.9,.3,1)'});
@@ -428,6 +494,8 @@
       if (beat === fired) return;
       const first = fired === undefined;
       fired = beat;
+      if (chapters[beat]) say(...chapters[beat]);
+      if (beat === 192) { nova(w / 2, h * .45); caption.style.zIndex = 1; }
       if (first && b < 4) { nova(w / 2, h * .42); [.05,.28,.72,.95].forEach(x => s.fountain(w * x, 0)); }
       if (act === 0 && p > 3) { s.rocket(any()); if (p % 4 === 0) { s.rocket('peony'); shock(w * R(), h * .3); } }
       if (act === 1) {
@@ -440,7 +508,7 @@
       if ((act === 2 || act === 3) && p % 4 === 0) { s.fountain(w * .04, 0, .08); s.fountain(w * .96, 0, -.08); }
       if (act === 3 && p >= 24) { s.rocket(any()); s.rocket(any()); }
       if (act === 3 && p === 31) shock(w / 2, h * .36);
-      if (act === 4) {
+      if (act === 6) {
         if (p === 24) nova(w / 2, h * .4);
         s.rocket(any()); s.rocket(any(), undefined, undefined, p >= 16 ? 1.3 : 1);
         if (p >= 24) s.rocket('willow', undefined, h * (.08 + R() * .2), 1.4, 0);
