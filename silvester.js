@@ -15,7 +15,7 @@
 
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ac, gain, buf, src, soundBtn, stopMusic;
+  let ac, gain, buf, src, stopMusic;
   function music() {
     if (!AC) return;
     try { navigator.audioSession.type = 'playback'; } catch (_) {}
@@ -25,10 +25,6 @@
     fetch('/silvester.mp3').then(r => r.arrayBuffer())
       .then(d => new Promise((ok, no) => ac.decodeAudioData(d, ok, no)))
       .then(b => { buf = b; }).catch(() => {});
-    soundBtn = document.createElement('button');
-    soundBtn.textContent = '🔊 ' + (window.LEGIT_LANG === 'de' ? 'Ton an' : 'Sound on');
-    soundBtn.style.cssText = "position:fixed;left:50%;bottom:70px;transform:translateX(-50%);width:auto;margin:0;z-index:2147483001;padding:12px 22px;border-radius:99px;border:2px solid #f5c542;background:#0a0a14;color:#fff;font:18px 'Luckiest Guy',system-ui,sans-serif;cursor:pointer";
-    document.documentElement.append(soundBtn);
     // Browser erlauben Ton erst nach einem Klick oder Tippen
     const unlock = () => {
       if (ac.state === 'running') return;
@@ -38,7 +34,6 @@
     stopMusic = () => {
       ['pointerdown', 'touchend', 'keydown'].forEach(e => removeEventListener(e, unlock, true));
       try { src?.stop(); } catch (_) {}
-      soundBtn?.remove();
       ac?.close().catch(() => {});
     };
     ac.resume().catch(() => {});
@@ -47,10 +42,9 @@
   // startet den Song so, dass der Drop genau auf 0 Uhr fällt (auch bei spätem Einstieg)
   function sync() {
     if (!ac) return;
-    soundBtn.style.display = ac.state === 'running' ? 'none' : '';
     const pos = (Date.now() - target + DROP) / 1000 + (ac.outputLatency || 0);
     const total = DROP + (TEST && !SHOW_TEST ? INTRO : showStarted ? SHOW : INTRO + SHOW);
-    if (pos >= total / 1000) { soundBtn.remove(); return; }
+    if (pos >= total / 1000) return;
     if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE) / 1000 - 3) return;
     const t = ac.currentTime, zero = t - pos, end = zero + total / 1000;
     const first = (DROP - FINALE) / 1000; // Musik erst ab 20 s vor 0 Uhr
@@ -415,7 +409,7 @@
   function tick() {
     const left = target - Date.now();
     sync();
-    if (left <= -SHOW - INTRO) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
+    if (left <= -SHOW - INTRO) { fx?.stop(); return box.remove(); } // Tab hat geschlafen
     if (left <= 0) {
       if (left > -INTRO) { intro(); return setTimeout(tick, 25); }
       if (TEST) { stopMusic?.(); box.remove(); return; }
@@ -669,7 +663,6 @@
     });
     // Ausblenden innerhalb der Showdauer
     setTimeout(() => {
-      soundBtn?.remove();
       const fade = Math.max(0, Math.min(700, target + SHOW - Date.now()));
       box.animate([{opacity:1}, {opacity:0}], {duration:fade, fill:'forwards'})
         .onfinish = () => { s.stop(); box.remove(); };

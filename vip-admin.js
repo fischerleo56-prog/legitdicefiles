@@ -4,7 +4,7 @@
   const say = text => { $('vip-message').textContent = text; };
 
   async function api(method, body) {
-    const response = await fetch(window.LEGIT_WORKER_URL + '/admin/vip', {
+    const response = await fetch(window.LEGIT_WORKER_URL + '/admin/vip?device=' + encodeURIComponent(localStorage.getItem('legitDiceDevice') || ''), {
       method,
       cache: 'no-store',
       headers: {

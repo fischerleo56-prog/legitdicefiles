@@ -31,7 +31,7 @@
     const headers = new Headers(options.headers || {});
     if (options.body) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', 'Bearer ' + token);
-    const response = await fetch(window.LEGIT_WORKER_URL + path, {
+    const response = await fetch(window.LEGIT_WORKER_URL + path + (path.includes('?') ? '&' : '?') + 'device=' + encodeURIComponent(localStorage.getItem('legitDiceDevice') || ''), {
       ...options,
       headers,
       cache: 'no-store',
