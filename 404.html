@@ -31,11 +31,8 @@ button,a.home{display:block;width:100%;padding:14px 16px;margin-top:12px;border-
 a.home{background:#ffd400;border:3px solid #fff;color:#fff;text-shadow:0 2px 0 #a86b00}
 button{background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.5);color:#fff}
 :focus-visible{outline:4px solid #6cf;outline-offset:3px}
-.snow{position:fixed;z-index:0;top:-12px;border-radius:50%;background:#fff;opacity:.7;animation:fall linear infinite;pointer-events:none}
-@keyframes fall{to{transform:translate(40px,105vh)}}
 @media(max-width:420px){.box{padding:24px 16px}.die{border-radius:19px}}
-@media(prefers-reduced-motion:reduce){.snow{display:none}.roll .die{animation:none}}
-</style>
+@media(prefers-reduced-motion:reduce){</style>
 </head>
 <body>
 <main>
@@ -80,12 +77,6 @@ $('again').onclick = () => {
   box.classList.remove('roll'); void box.offsetWidth; box.classList.add('roll');
   dice.forEach(d => d.style.background = colors[Math.random() * colors.length | 0]);
 };
-for (let i = 0; i < 50; i++) {
-  const f = document.createElement('i'), s = 2 + Math.random() * 5;
-  f.className = 'snow';
-  f.style.cssText = `left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;
-  document.body.append(f);
-}
 </script>
 </body>
 </html>
