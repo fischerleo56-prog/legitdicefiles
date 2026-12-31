@@ -7,59 +7,10 @@
   // Schläge je Zahl 10 → 1: wird langsamer, zusammen 40 Schläge (20 s)
   const STEPS = [2,2,2,4,4,4,4,4,6,8].map(n => n * BEAT);
   const FINALE = STEPS.reduce((a, b) => a + b);
+  const INTRO = 9500; // Kino-Intro direkt vor der 10
   const GREET = {"af": "Gelukkige Nuwejaar!", "am": "መልካም አዲስ ዓመት!", "ar": "سنة جديدة سعيدة!", "az": "Yeni iliniz mübarək!", "be": "З Новым годам!", "bg": "Честита Нова година!", "bn": "শুভ নববর্ষ!", "bs": "Sretna Nova godina!", "ca": "Feliç Any Nou!", "ceb": "Malipayong Bag-ong Tuig!", "co": "Bon capu d’annu!", "cs": "Šťastný nový rok!", "cy": "Blwyddyn Newydd Dda!", "da": "Godt nytår!", "de": "Frohes neues Jahr!", "el": "Καλή Χρονιά!", "en": "Happy New Year!", "eo": "Feliĉan novan jaron!", "es": "¡Feliz Año Nuevo!", "et": "Head uut aastat!", "eu": "Urte berri on!", "fa": "سال نو مبارک!", "fi": "Hyvää uutta vuotta!", "fr": "Bonne année !", "fy": "Lokkich Nijjier!", "ga": "Athbhliain faoi mhaise!", "gd": "Bliadhna mhath ùr!", "gl": "Feliz Aninovo!", "gu": "નવા વર્ષની શુભકામના!", "ha": "Barka da sabuwar shekara!", "haw": "Hauʻoli Makahiki Hou!", "he": "שנה טובה!", "hi": "नया साल मुबारक!", "hmn": "Nyob zoo xyoo tshiab!", "hr": "Sretna Nova godina!", "ht": "Bòn Ane!", "hu": "Boldog új évet!", "hy": "Շնորհավոր Նոր տարի!", "id": "Selamat Tahun Baru!", "ig": "Obi ụtọ n’afọ ọhụrụ!", "is": "Gleðilegt nýtt ár!", "it": "Buon anno!", "ja": "明けましておめでとう！", "jv": "Sugeng warsa enggal!", "ka": "გილოცავთ ახალ წელს!", "kk": "Жаңа жылыңызбен!", "km": "រីករាយឆ្នាំថ្មី!", "kn": "ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು!", "ko": "새해 복 많이 받으세요!", "ku": "Sersala we pîroz be!", "ky": "Жаңы жылыңыздар менен!", "la": "Felix sit annus novus!", "lb": "E gutt neit Joer!", "lo": "ສະບາຍດີປີໃໝ່!", "lt": "Laimingų Naujųjų metų!", "lv": "Laimīgu Jauno gadu!", "mg": "Arahaba tratry ny taona!", "mi": "Ngā mihi o te tau hou!", "mk": "Среќна Нова година!", "ml": "പുതുവത്സരാശംസകൾ!", "mn": "Шинэ жилийн мэнд хүргэе!", "mr": "नवीन वर्षाच्या शुभेच्छा!", "ms": "Selamat Tahun Baharu!", "mt": "Is-Sena t-Tajba!", "my": "ပျော်ရွှင်ဖွယ် နှစ်သစ်ဖြစ်ပါစေ!", "ne": "नयाँ वर्षको शुभकामना!", "nl": "Gelukkig nieuwjaar!", "no": "Godt nyttår!", "ny": "Chaka chatsopano chabwino!", "or": "ନୂତନ ବର୍ଷର ଶୁଭେଚ୍ଛା!", "pa": "ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ!", "pl": "Szczęśliwego Nowego Roku!", "ps": "نوی کال مو مبارک شه!", "pt": "Feliz Ano Novo!", "ro": "La mulți ani!", "ru": "С Новым годом!", "rw": "Umwaka mushya muhire!", "sd": "نئون سال مبارڪ!", "si": "සුබ අලුත් අවුරුද්දක් වේවා!", "sk": "Šťastný nový rok!", "sl": "Srečno novo leto!", "sm": "Manuia le Tausaga Fou!", "sn": "Goredzva rakanaka!", "so": "Sanad wanaagsan!", "sq": "Gëzuar Vitin e Ri!", "sr": "Срећна Нова година!", "st": "Selemo se setjha se monate!", "su": "Wilujeng taun anyar!", "sv": "Gott nytt år!", "sw": "Heri ya Mwaka Mpya!", "ta": "புத்தாண்டு வாழ்த்துக்கள்!", "te": "నూతన సంవత్సర శుభాకాంక్షలు!", "tg": "Соли нав муборак!", "th": "สวัสดีปีใหม่!", "tk": "Täze ýyl gutly bolsun!", "tl": "Manigong Bagong Taon!", "tr": "Mutlu Yıllar!", "tt": "Яңа ел белән!", "ug": "يېڭى يىلىڭلارغا مۇبارەك بولسۇن!", "uk": "З Новим роком!", "ur": "نیا سال مبارک!", "uz": "Yangi yilingiz bilan!", "vi": "Chúc mừng năm mới!", "xh": "Nyaka omtsha omhle!", "yi": "אַ גוט ניַי יאָר!", "yo": "Ẹ kú ọdún tuntun!", "zh-CN": "新年快乐！", "zh-TW": "新年快樂！", "zu": "Unyaka omusha omuhle!"};
   const greet = GREET[window.LEGIT_LANG] || GREET.en;
   let target, box, shown, lastBeat, falls = [];
-
-  /* ---------- Brainrot-Crew (eigene Figuren) ---------- */
-  const ID = 'sab1';
-  const CREW = [['🐊','Krokodilo Böllerino','#9dff57'], ['🐧','Pinguino Sektkorko','#35e0ff'], ['🦙','Lamalino Konfettino','#ff3ea5'],
-    ['🐸','Froschini Raketini','#b57bff'], ['🐙','Krakini Discoletto','#ff8a3d'], ['🐉','Dragoni Mitternachti','#ffd34d']];
-  const sprite = (g, i, x, y, size, rot = 0, label = false) => {
-    const [icon, name, aura] = CREW[i];
-    const color = i === 5 ? `hsl(${Date.now() / 6 % 360} 100% 65%)` : aura; // der OG schillert
-    g.save(); g.translate(x, y); g.rotate(rot);
-    g.shadowColor = color; g.shadowBlur = size * .4;
-    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `${size}px sans-serif`; g.fillText(icon, 0, 0);
-    if (label) { g.font = `${Math.max(13, size * .18)}px 'Luckiest Guy',system-ui,sans-serif`; g.fillStyle = color; g.fillText(name, 0, size * .72); }
-    g.restore();
-  };
-
-  // Laufband vor Mitternacht: Brainrots antippen und schnappen (nur Spaß, ohne Wert)
-  let belt, beltTimer;
-  function stopBelt() {
-    if (!belt) return;
-    clearInterval(beltTimer); belt.remove(); belt = null;
-    document.body.style.paddingBottom = '';
-  }
-  function startBelt() {
-    let got = 0;
-    try { got = Number(localStorage.getItem(ID)) || 0; } catch (_) {}
-    belt = document.createElement('div');
-    belt.id = 'sb';
-    belt.innerHTML = '<style>#sb{position:fixed;left:0;right:0;bottom:0;height:64px;overflow:hidden;z-index:2147482999;border-top:3px solid #ffd34d;box-shadow:0 -6px 28px #ff3ea588;background:repeating-linear-gradient(115deg,#1d0b45 0 22px,#31136e 22px 44px)}' +
-      '#sb button{all:unset;cursor:pointer;position:absolute;left:100%;top:5px;width:54px;height:54px;border-radius:14px;text-align:center;font-size:32px;line-height:54px;background:#12062e;box-shadow:0 0 14px var(--c),inset 0 0 12px var(--c);animation:sb-walk 11s linear forwards}' +
-      '#sb button:focus-visible{outline:3px solid #fff}@keyframes sb-walk{to{transform:translateX(calc(-100vw - 70px))}}' +
-      "#sb b,#sb .x{position:absolute;z-index:1;top:4px;font:14px 'Luckiest Guy',system-ui,sans-serif;color:#ffd34d;background:#000b;border-radius:8px;padding:3px 8px}#sb b{left:6px}#sb .x{right:6px}</style><b></b><button class=\"x\" aria-label=\"Close\">×</button>";
-    const score = belt.querySelector('b'), close = belt.querySelector('.x');
-    close.style.cssText = 'left:auto;right:6px;top:4px;width:24px;height:24px;font-size:18px;line-height:24px;animation:none';
-    close.onclick = stopBelt;
-    const show = () => { score.textContent = '🧠 ' + got; };
-    show();
-    const spawn = () => {
-      if (document.hidden || !belt) return;
-      const i = Math.random() < .03 ? 5 : Math.random() * 5 | 0, el = document.createElement('button');
-      el.textContent = CREW[i][0]; el.title = CREW[i][1]; el.setAttribute('aria-label', CREW[i][1]);
-      el.style.setProperty('--c', CREW[i][2]);
-      el.onclick = () => { el.remove(); got++; show(); try { localStorage.setItem(ID, got); } catch (_) {} };
-      el.onanimationend = () => el.remove();
-      belt.append(el);
-    };
-    document.documentElement.append(belt);
-    document.body.style.paddingBottom = '72px';
-    spawn(); beltTimer = setInterval(spawn, 1800);
-  }
 
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
@@ -92,9 +43,9 @@
     soundBtn.style.display = ac.state === 'running' ? 'none' : '';
     const pos = (Date.now() - target + DROP) / 1000 + (ac.outputLatency || 0);
     if (pos >= (DROP + SHOW) / 1000) { soundBtn.remove(); return; }
-    if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE) / 1000 - 3) return;
+    if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE - INTRO) / 1000 - 3) return;
     const t = ac.currentTime, zero = t - pos, end = zero + (DROP + SHOW) / 1000;
-    const first = (DROP - FINALE) / 1000; // Musik erst ab 20 s vor 0 Uhr
+    const first = (DROP - FINALE - INTRO) / 1000; // Musik ab dem Intro
     const from = Math.max(t, zero + first);
     const a = DROP / 1000, len = LOOP / 1000;
     const offset = Math.max(first, pos);
@@ -235,7 +186,7 @@
     const sample = text => {
       const m = document.createElement('canvas').getContext('2d');
       m.canvas.width = w; m.canvas.height = h;
-      m.font = `900 ${text.codePointAt(0) > 0xffff ? S * .5 : Math.min(h * .2, w * 1.3 / text.length)}px Cinzel,Georgia,serif`;
+      m.font = `900 ${Math.min(h * .2, w * 1.3 / text.length)}px Cinzel,Georgia,serif`;
       m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(text, w / 2, h * .36, w * .94);
       const data = m.getImageData(0, 0, w, h).data, pts = [], step = Math.max(4, S / 100 | 0);
       for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128) pts.push([x, y]);
@@ -289,8 +240,128 @@
       onPaint:fn => paint = fn, quake:n => quake = n, onFrame:fn => hook = fn, stop:() => cancelAnimationFrame(frame)};
   }
 
+  /* ---------- Kino-Intro: 9,5 s vor dem Countdown, läuft nach der Uhr ---------- */
+  let introOn;
+  function intro() {
+    if (introOn) return; introOn = true;
+    const w = innerWidth, h = innerHeight, S = Math.min(w, h), d = Math.min(1.5, devicePixelRatio || 1);
+    const cx = w / 2, cy = h / 2, de = window.LEGIT_LANG === 'de';
+    const layer = () => { const c = document.createElement('canvas'); c.width = w * d; c.height = h * d; const k = c.getContext('2d'); k.scale(d, d); return [c, k]; };
+    const [view, g] = layer(), [trail, p] = layer();
+    const soft = document.createElement('canvas'); soft.width = Math.ceil(w / 8); soft.height = Math.ceil(h / 8);
+    const sg = soft.getContext('2d');
+    view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483000;background:#020108';
+    document.documentElement.append(view);
+    view.animate([{opacity:0}, {opacity:1}], {duration:600});
+
+    // Zielpunkte aus Schrift
+    const points = text => {
+      const [c, k] = layer();
+      k.font = `900 ${Math.min(h * .3, w * 1.45 / text.length)}px Cinzel,Georgia,serif`;
+      k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillText(text, cx, cy, w * .92);
+      const data = k.getImageData(0, 0, c.width, c.height).data, out = [], step = Math.max(3, S / 170 | 0);
+      for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step)
+        if (data[((y * d | 0) * c.width + (x * d | 0)) * 4 + 3] > 128) out.push([x, y]);
+      return out.sort(() => R() - .5);
+    };
+    const A = points('LEGIT DICE'), B = points('2027');
+    const dots = Array.from({length:w < 700 ? 1500 : 2800}, (_, i) => ({a:R() * TAU, r:.08 + R() ** .6 * .9, m:R(),
+      c:['#ffcf6b','#fff1c2','#ff9d3c','#8fb4ff'][i % 9 ? i % 3 : 3], A:A[i % A.length] || [cx, cy], B:B[i % B.length] || [cx, cy]}));
+    const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const mix = (a, b, k) => a + (b - a) * k;
+
+    const gold = (text, size, y, alpha, sweep) => {
+      if (alpha <= 0) return;
+      g.save(); g.globalAlpha = Math.min(1, alpha);
+      g.font = `900 ${size}px Cinzel,Georgia,serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const metal = g.createLinearGradient(0, y - size / 2, 0, y + size / 2);
+      [[0,'#fffbe9'], [.45,'#f3cf7a'], [.62,'#8f5f1c'], [.85,'#ffe6a6']].forEach(c => metal.addColorStop(...c));
+      g.shadowColor = '#ff9d2e'; g.shadowBlur = size * .35; g.fillStyle = metal; g.fillText(text, cx, y, w * .92);
+      const x = -w * .3 + sweep * w * 1.6, shine = g.createLinearGradient(x - size, 0, x + size, size * .6);
+      shine.addColorStop(0, 'rgba(255,255,255,0)'); shine.addColorStop(.5, 'rgba(255,255,255,.95)'); shine.addColorStop(1, 'rgba(255,255,255,0)');
+      g.shadowBlur = 0; g.fillStyle = shine; g.fillText(text, cx, y, w * .92);
+      g.restore();
+    };
+
+    const frame = () => {
+      const left = target - Date.now();
+      if (left <= FINALE) { // Übergabe an die 10
+        view.style.pointerEvents = 'none';
+        view.animate([{opacity:1}, {opacity:0}], {duration:700, fill:'forwards'}).onfinish = () => view.remove();
+        return;
+      }
+      const t = (FINALE + INTRO - left) / 1000;
+
+      // Partikel: Galaxie -> LEGIT DICE -> Sprengung auf die Kamera -> 2027
+      p.globalCompositeOperation = 'destination-out'; p.fillStyle = 'rgba(0,0,0,.34)'; p.fillRect(0, 0, w, h);
+      p.globalCompositeOperation = 'lighter';
+      for (const o of dots) {
+        const a = o.a + t * (1.5 - o.r), gx = cx + Math.cos(a) * o.r * w * .55, gy = cy + Math.sin(a) * o.r * S * .3 + Math.cos(a) * o.r * S * .1;
+        const u = ease((t - 5.6) / 1.4), far = 1 + u * u * (1 + o.m * 9);
+        let x, y, size = 1.2 + o.m * 1.6;
+        if (t < 5.6) {
+          const k = ease((t - 1.3 - o.m * .9) / 1.7), swing = Math.sin(k * Math.PI) * S * .18;
+          x = mix(gx, o.A[0], k) + Math.cos(a * 3) * swing; y = mix(gy, o.A[1], k) + Math.sin(a * 3) * swing;
+        } else {
+          const k = ease((t - 7 - o.m * .5) / 1.1);
+          x = mix(cx + (o.A[0] - cx) * far, o.B[0], k); y = mix(cy + (o.A[1] - cy) * far, o.B[1], k);
+          size *= 1 + u * o.m * 3 * (1 - k);
+        }
+        p.fillStyle = o.c; p.globalAlpha = Math.min(1, t * .8) * (.55 + R() * .45);
+        p.fillRect(x, y, size, size);
+      }
+      p.globalAlpha = 1;
+
+      g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
+      g.globalCompositeOperation = 'lighter';
+      // Lichtstrahlen
+      const rays = ease((t - 2.6) / 1.5);
+      for (let i = 0; i < 18; i++) {
+        const a = i / 18 * TAU + t * .12, len = Math.max(w, h);
+        const beam = g.createRadialGradient(cx, cy, 0, cx, cy, len * .7);
+        beam.addColorStop(0, `rgba(255,180,80,${.11 * rays})`); beam.addColorStop(1, 'rgba(255,120,40,0)');
+        g.fillStyle = beam; g.beginPath(); g.moveTo(cx, cy);
+        g.arc(cx, cy, len, a, a + .09 + (i % 3) * .03); g.fill();
+      }
+      // Linsen-Streifen
+      const streak = g.createLinearGradient(0, 0, w, 0), glow = ease(t / 1.4) * (t < 2.6 ? 1 : .45);
+      streak.addColorStop(0, 'rgba(80,130,255,0)'); streak.addColorStop(.5, `rgba(220,235,255,${glow})`); streak.addColorStop(1, 'rgba(80,130,255,0)');
+      g.fillStyle = streak; g.fillRect(0, cy - 1.5, w, 3); g.globalAlpha = .25; g.fillRect(0, cy - 9, w, 18); g.globalAlpha = 1;
+      // Schockringe
+      for (const at of [3.1, 5.6, 8.1]) {
+        const k = (t - at) / 1.1;
+        if (k < 0 || k > 1) continue;
+        g.strokeStyle = `rgba(255,215,140,${1 - k})`; g.lineWidth = 2 + 16 * (1 - k);
+        g.beginPath(); g.ellipse(cx, cy, k * w * .75, k * w * .3, 0, 0, TAU); g.stroke();
+      }
+      g.drawImage(trail, 0, 0, w, h);
+      sg.clearRect(0, 0, soft.width, soft.height); sg.drawImage(trail, 0, 0, soft.width, soft.height);
+      g.globalAlpha = .85; g.drawImage(soft, 0, 0, w, h); g.globalAlpha = 1; // Bloom
+      g.globalCompositeOperation = 'source-over';
+
+      const zoom = 1 + t * .012;
+      gold('LEGIT DICE', Math.min(h * .3, w * .145) * zoom, cy, Math.min((t - 3) * 1.6, (5.8 - t) * 4), (t - 3.6) / 1.6);
+      gold(de ? 'PRÄSENTIERT' : 'PRESENTS', Math.min(h * .045, w * .045), cy + S * .2, Math.min((t - 4) * 2, (5.6 - t) * 4), -1);
+      if (t > 5.7 && t < 7.4) { // Riesenwürfel fliegt in die Kamera
+        const k = (t - 5.7) / 1.7;
+        g.globalAlpha = Math.min(1, (1 - k) * 4);
+        die(g, cx, cy, S * (.02 + k * k * k * .85), t * 3, t * 4, 1);
+        g.globalAlpha = 1;
+      }
+      gold('2027', Math.min(h * .3, w * .36) * zoom, cy, (t - 8.1) * 2.5, (t - 8.3) / 1.1);
+      gold(de ? 'DIE GROSSE SILVESTERSHOW' : 'THE GRAND NEW YEAR SHOW', Math.min(h * .045, w * .042), cy + S * .24, (t - 8.4) * 2.5, -1);
+
+      const bar = h * .09 * ease(t / .9);
+      g.fillStyle = '#000'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar);
+      const flash = Math.max(0, (t - 9.15) / .35); // ein weicher Blitz
+      if (flash) { g.fillStyle = `rgba(255,240,205,${Math.min(.85, flash)})`; g.fillRect(0, 0, w, h); }
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  }
+
   function start() {
-    target = TEST ? Date.now() + 10000 + FINALE : new Date(2027, 0, 1).getTime();
+    target = TEST ? Date.now() + 3000 + INTRO + FINALE : new Date(2027, 0, 1).getTime();
     const left = target - Date.now();
     if (left <= -SHOW || left > 864e5) return; // nur an Silvester
     const font = document.createElement('link');
@@ -319,19 +390,19 @@
     // außerhalb von <body>, damit der Fokus-Modus der Würfel ihn nicht ausblendet
     document.documentElement.append(font, css, box);
     music();
-    if (left > FINALE) startBelt();
     tick();
   }
 
   function tick() {
     const left = target - Date.now();
     sync();
-    if (left <= -SHOW) { stopBelt(); soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
-    if (left <= 0) { stopBelt(); return party(); }
+    if (left <= -SHOW) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
+    if (left <= 0) return party();
     if (left > FINALE) {
+      if (left <= FINALE + INTRO) intro();
       const s = Math.ceil(left / 1000);
       const p = n => String(n).padStart(2, '0');
-      if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">🐉 2027 🐊</i>' +
+      if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">✨ 2027 ✨</i>' +
         ['#e53935','#1e88e5','#8e24aa'].map(c => `<i class="sv-d" style="background:${c}"></i>`).join('') + '</div>';
       const parts = [p(s / 3600 | 0), p((s / 60 | 0) % 60), p(s % 60)];
       box.querySelectorAll('.sv-d').forEach((el, i) => {
@@ -343,7 +414,6 @@
       let rest = left, i = STEPS.length - 1;
       while (rest > STEPS[i]) rest -= STEPS[i--];
       const n = 10 - i;
-      stopBelt();
       if (n !== shown) {
         shown = n;
         const s = stage(), el = s.num.firstChild;
@@ -355,8 +425,6 @@
           const cx = s.w / 2, cy = s.h * .42;
           spin += (.008 + k * k * .09) * dt;
           die(g, cx, cy, s.S * (.02 + .25 * k * k), spin, spin * 1.37, .3 + k);
-          const who = n === 1 ? 5 : (10 - n) % 5;
-          sprite(g, who, s.w * (n % 2 ? .22 : .78), s.h * .72 - Math.abs(Math.sin(spin * 9)) * s.S * .05, s.S * .15, Math.sin(spin * 7) * .15, true);
           for (let j = 0; j < 1 + k * 5; j++) { // Funken werden angesaugt
             const a = R() * TAU, r = s.S * (.35 + R() * .3), v = s.S * .011;
             s.add(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -(Math.cos(a) + Math.sin(a) * .6) * v, -(Math.sin(a) - Math.cos(a) * .6) * v, R() < .7 ? 0 : 5, 26, .98, 0, 1.6);
@@ -405,8 +473,8 @@
       caption.animate([{opacity:0, letterSpacing:'.6em', filter:'blur(12px)'}, {opacity:1, letterSpacing:'.2em', filter:'blur(0)', offset:.25},
         {opacity:1, letterSpacing:'.16em', offset:.8}, {opacity:0, letterSpacing:'.12em', filter:'blur(8px)'}], {duration:5500, easing:'ease-out'});
     };
-    const chapters = {32:['Brainrot-Meteore!', 'Brainrot meteors!'], 64:['Die Crew am Himmel', 'The crew takes the sky'],
-      128:['Der große Heist', 'The great heist'], 160:['Regenbogen-Mutation', 'Rainbow mutation'], 196:['Der OG spawnt', 'The OG is spawning']};
+    const chapters = {32:['Die Würfel fallen', 'The dice are falling'], 64:['Tausend Lichter', 'A thousand lights'],
+      128:['Abflug ins neue Jahr', 'Warp into the new year'], 160:['Deine Glücksgalaxie', 'Your lucky galaxy'], 196:['Das große Finale', 'The grand finale']};
 
     // Warpflug durch Sterne und Lichtportale
     const stars = Array.from({length:420}, () => ({x:R() * 2 - 1, y:R() * 2 - 1, z:R()}));
@@ -478,9 +546,7 @@
     };
     const drone = (g, b, dt) => {
       const d = b - 64; // Drohnenshow von Schlag 64 bis 128
-      const text = d < 12 ? null : d < 20 ? '🐊' : d < 26 ? '🐙' : d >= 36 && d < 46 ? 'LEGIT DICE' : d >= 46 && d < 54 ? '🐉' : d >= 54 ? '2027' : null;
-      const pet = CREW.findIndex(c => c[0] === text);
-      if (pet >= 0) { g.globalAlpha = .3; sprite(g, pet, w / 2, h * .38, S * .46); g.globalAlpha = 1; }
+      const text = d < 20 ? null : d >= 36 && d < 50 ? 'LEGIT DICE' : d >= 50 ? '2027' : null;
       if (text) texts[text] ||= s.sample(text);
       g.globalCompositeOperation = 'lighter';
       drones.forEach((o, i) => {
@@ -517,8 +583,7 @@
       meteors = meteors.filter(m => {
         m.x += m.vx * dt; m.y += m.vy * dt; m.vy += .12 * dt;
         for (let i = 0; i < 4; i++) s.add(m.x + (R() - .5) * m.size, m.y + (R() - .5) * m.size, (R() - .5) * 2, -R() * 2, R() < .6 ? 0 : 2, 20 + R() * 25, .95, .02, 3, .2);
-        if (m.pet === undefined) die(g, m.x, m.y, m.size, spin * 4 + m.size, spin * 3, .8);
-        else sprite(g, m.pet, m.x, m.y, m.size * 3, spin * 4);
+        die(g, m.x, m.y, m.size, spin * 4 + m.size, spin * 3, .8);
         if (m.y < sea) return true;
         s.fountain(m.x, 0); s.fountain(m.x, 1); s.boom(m.x, sea - S * .08, 'ring', 1, .8); shock(m.x, sea); s.quake(22);
         return false;
@@ -527,20 +592,12 @@
       if (b >= 128 && b < 192) { // Weltall: blendet über die Stadt
         g.fillStyle = `rgba(2,3,14,${Math.min(.97, (b - 128) / 3, (192 - b) / 2)})`; g.fillRect(0, 0, w, h);
         if (b < 160) warp(g, (b - 128) / 32, dt); else milky(g, (b - 160) / 32);
-        for (let i = 0; i < 5; i++) { // Crew kreist durchs All
-          const a = spin * .8 + i * TAU / 5;
-          sprite(g, i, w / 2 + Math.cos(a) * S * .38, h * .45 + Math.sin(a) * S * .24, S * .1 * (1 + .35 * Math.sin(a)), Math.sin(spin * 4 + i) * .3);
-        }
       }
       // Finale: der Riesenwürfel kehrt zurück, wächst und explodiert bei Schlag 152
       if (b >= 192 && b < 216) {
         const k = (b - 192) / 24;
         die(g, w / 2, sea - (sea - h * .4) * Math.min(1, k * 2), S * (.08 + .18 * k), spin * (1 + k * 5), spin * (2 + k * 6), .5 + k);
       }
-      // Brainrot-Parade auf dem Wasser, ganz am Ende der riesige OG
-      if ((b >= 6 && b < 64) || (b >= 192 && b < 224)) for (let i = 0; i < 5; i++)
-        sprite(g, i, ((b * .045 + i / 5) % 1) * (w + 200) - 100, sea - S * .04 - Math.abs(Math.sin(b * Math.PI + i)) * S * .07, S * .11, Math.sin(b * Math.PI + i) * .2);
-      if (b >= 216) sprite(g, 5, w / 2, h * .73, S * .28 * Math.min(1, (b - 216) / 2), Math.sin(b * Math.PI) * .08, true);
       waves = waves.filter(o => (o.r += S * .035 * dt) < S * 1.3);
       for (const o of waves) {
         g.strokeStyle = `rgba(255,225,170,${1 - o.r / (S * 1.3)})`; g.lineWidth = 3 + 14 * (1 - o.r / (S * 1.3));
@@ -566,7 +623,7 @@
       if (act === 1) {
         if (p % 4 === 0 && p < 30) {
           const left = p % 8 === 0;
-          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02), pet:p % 8 ? (p / 4) % 5 : undefined});
+          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02)});
         }
         if (p % 2 === 0) s.rocket(p % 4 ? 'palm' : 'willow', undefined, undefined, 1.1, 0);
       }
