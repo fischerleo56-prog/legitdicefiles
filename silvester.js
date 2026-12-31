@@ -77,6 +77,47 @@
   const pick = () => [0,0,0,1,1,2,2,3,4][R() * 9 | 0];
   let fx;
 
+  // 3D-Würfel: rotes Glas, weiße Augen, Goldkante, abgerundet
+  const FACES = [[[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]], [[1,0,0],[0,0,-1],[0,1,0]],
+                 [[-1,0,0],[0,0,1],[0,1,0]], [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]]];
+  const PIPS = [[4],[0,2,3,5,6,8],[0,8],[0,2,4,6,8],[0,4,8],[0,2,6,8]];
+  const turn = ([x, y, z], ax, ay) => {
+    const y1 = y * Math.cos(ax) - z * Math.sin(ax), z1 = y * Math.sin(ax) + z * Math.cos(ax);
+    return [x * Math.cos(ay) + z1 * Math.sin(ay), y1, z1 * Math.cos(ay) - x * Math.sin(ay)];
+  };
+  function die(g, cx, cy, size, ax, ay, glow = 1) {
+    const halo = g.createRadialGradient(cx, cy, size * .5, cx, cy, size * 3.2);
+    halo.addColorStop(0, `rgba(255,150,60,${.5 * glow})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
+    g.fillStyle = halo; g.fillRect(cx - size * 3.2, cy - size * 3.2, size * 6.4, size * 6.4);
+    FACES.forEach(([n, u, v], i) => {
+      const nr = turn(n, ax, ay);
+      if (nr[2] <= .16) return;
+      const at = (a, b) => {
+        const q = turn([0, 1, 2].map(j => n[j] + u[j] * a + v[j] * b), ax, ay), k = 5 / (5 - q[2]);
+        return [cx + q[0] * size * k, cy + q[1] * size * k];
+      };
+      const face = () => {
+        const e = .76;
+        g.beginPath(); g.moveTo(...at(-e, -1)); g.lineTo(...at(e, -1));
+        g.quadraticCurveTo(...at(1, -1), ...at(1, -e)); g.lineTo(...at(1, e));
+        g.quadraticCurveTo(...at(1, 1), ...at(e, 1)); g.lineTo(...at(-e, 1));
+        g.quadraticCurveTo(...at(-1, 1), ...at(-1, e)); g.lineTo(...at(-1, -e));
+        g.quadraticCurveTo(...at(-1, -1), ...at(-e, -1)); g.closePath();
+      };
+      const lit = Math.max(0, -nr[0] * .4 - nr[1] * .6 + nr[2] * .7);
+      const grad = g.createLinearGradient(...at(-1, -1), ...at(1, 1));
+      grad.addColorStop(0, `hsl(355 85% ${24 + lit * 38}%)`); grad.addColorStop(1, `hsl(350 90% ${10 + lit * 22}%)`);
+      face(); g.fillStyle = grad; g.fill();
+      g.strokeStyle = '#ffd98a'; g.lineWidth = Math.max(1, size * .045); g.stroke();
+      g.fillStyle = `hsl(40 60% ${60 + lit * 35}%)`;
+      for (const j of PIPS[i]) {
+        g.beginPath();
+        for (let t = 0; t < 14; t++) g.lineTo(...at((j % 3 - 1) * .5 + Math.cos(t / 14 * TAU) * .17, ((j / 3 | 0) - 1) * .5 + Math.sin(t / 14 * TAU) * .17));
+        g.fill();
+      }
+    });
+  }
+
   function stage() {
     if (fx) return fx;
     box.className = 'big';
@@ -137,19 +178,17 @@
       light(x, sea, c);
       for (let i = 0; i < 90; i++) add(x, sea, (lean + (R() - .5) * .22) * S * .022, -S * (.012 + R() * .016), c, 40 + R() * 40, .965, .2, 1.8, .15);
     };
-    // Funkenschrift
-    let words = null;
-    const write = text => {
+    // Punkte einer Schrift (für die Drohnenshow)
+    const sample = text => {
       const m = document.createElement('canvas').getContext('2d');
       m.canvas.width = w; m.canvas.height = h;
       m.font = `900 ${Math.min(h * .2, w * 1.3 / text.length)}px Cinzel,Georgia,serif`;
-      m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(text, w / 2, h * .34, w * .94);
-      const data = m.getImageData(0, 0, w, h).data, pts = [], step = Math.max(4, S / 110 | 0);
+      m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(text, w / 2, h * .36, w * .94);
+      const data = m.getImageData(0, 0, w, h).data, pts = [], step = Math.max(4, S / 100 | 0);
       for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128) pts.push([x, y]);
-      words = pts;
+      return pts;
     };
-
-    let hook = null, frame;
+    let hook = null, paint = null, quake = 0, frame;
     const draw = now => {
       const dt = Math.min(3, (now - last) / 16.7); last = now; t += dt;
       hook?.(dt);
@@ -183,20 +222,14 @@
         f.drawImage(cv, 0, (sea - y * 3 - 3) * d, w * d, 3 * d, Math.sin(y * .35 + t * .08) * (1 + y * .08), sea + y, w, 3);
       }
       f.globalAlpha = 1; f.drawImage(city, 0, 0, w, h);
-      if (words) { // glitzernde Goldschrift
-        for (const [x, y] of words) {
-          f.fillStyle = R() < .06 ? '#fff' : '#ffc45e';
-          f.globalAlpha = .55 + R() * .45;
-          const s = R() < .04 ? 5 : 2.6;
-          f.fillRect(x + R() * 2 - 1, y + R() * 2 - 1, s, s);
-        }
-        f.globalAlpha = 1;
-      }
+      paint?.(f, dt);
+      quake *= .9 ** dt;
+      cv.style.transform = front.style.transform = quake > .5 ? `translate(${(R() - .5) * quake}px,${(R() - .5) * quake}px)` : '';
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return fx = {num, year, hello, cv, front, w, h, S, sea, boom, rocket, fountain, write,
-      clear:() => words = null, onFrame:fn => hook = fn, stop:() => cancelAnimationFrame(frame)};
+    return fx = {num, year, hello, cv, front, w, h, S, sea, boom, rocket, fountain, sample, add,
+      onPaint:fn => paint = fn, quake:n => quake = n, onFrame:fn => hook = fn, stop:() => cancelAnimationFrame(frame)};
   }
 
   function start() {
@@ -256,6 +289,18 @@
         shown = n;
         const s = stage(), el = s.num.firstChild;
         el.textContent = n;
+        if (n <= 3) s.quake(8 + (4 - n) * 6);
+        let spin = 0;
+        s.onPaint((g, dt) => {
+          const k = Math.min(1, Math.max(0, 1 - (target - Date.now()) / FINALE));
+          const cx = s.w / 2, cy = s.h * .42;
+          spin += (.008 + k * k * .09) * dt;
+          die(g, cx, cy, s.S * (.02 + .25 * k * k), spin, spin * 1.37, .3 + k);
+          for (let j = 0; j < 1 + k * 5; j++) { // Funken werden angesaugt
+            const a = R() * TAU, r = s.S * (.35 + R() * .3), v = s.S * .011;
+            s.add(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -(Math.cos(a) + Math.sin(a) * .6) * v, -(Math.sin(a) - Math.cos(a) * .6) * v, R() < .7 ? 0 : 5, 26, .98, 0, 1.6);
+          }
+        });
         // Zahl schlägt ein, schwebt, verschwindet
         s.num.animate(
           [{scale:2.6, opacity:0}, {scale:1, opacity:1, offset:.16}, {scale:1.08, opacity:1, offset:.82}, {scale:1.2, opacity:0}],
@@ -282,47 +327,124 @@
     });
   }
 
-  // Live-Show ab 0 Uhr: 5 Akte zu je 32 Schlägen, nicht wegklickbar.
+  // Live-Show ab 0 Uhr (5 Akte zu je 32 Schlägen): Würfel-Supernova, Würfel-Meteore, Drohnenshow, Finale
   function party() {
     collapse();
-    const s = stage(), {w, h, num, year, hello, cv, front} = s;
+    const s = stage(), {w, h, S, sea, num, year, hello, cv, front} = s;
     num.style.display = 'none';
-    let fired;
-    const big = ['peony','peony','willow','ring','crackle','palm'], any = () => big[R() * big.length | 0];
+    const big = ['peony','willow','ring','crackle','palm'], any = () => big[R() * 5 | 0];
+    let fired, spin = 0, waves = [], meteors = [], texts = {};
+    const shock = (x, y) => waves.push({x, y, r:0});
+
+    // Die große Explosion: Feuerball in alle Richtungen
+    const nova = (x, y) => {
+      shock(x, y); s.quake(45);
+      for (let i = 0; i < 700; i++) {
+        const a = R() * TAU, v = S * (.008 + R() ** .5 * .03);
+        s.add(x, y, Math.cos(a) * v, Math.sin(a) * v, [0,0,5,2][R() * 4 | 0], 50 + R() * 90, .955, .035, 2.6, .15);
+      }
+      for (let i = 0; i < 6; i++) s.boom(x + Math.cos(i) * S * .25, y + Math.sin(i) * S * .18, i % 2 ? 'crackle' : 'willow', i % 2 ? 1 : 0);
+    };
+
+    // Drohnen: bilden Weltkugel, Würfel und Schrift
+    const drones = Array.from({length:Math.min(520, w / 2 | 0) + 80}, () => ({x:R() * w, y:sea}));
+    const cube = [];
+    for (let a = 0; a < 3; a++) for (const u of [-1, 1]) for (const v of [-1, 1]) for (let i = 0; i < 16; i++) {
+      const q = [u, v]; q.splice(a, 0, i / 8 - 1); cube.push([...q, 0]);
+    }
+    FACES.forEach(([n, u, v], f) => PIPS[f].forEach(j => {
+      for (let t = 0; t < 5; t++) cube.push([...[0,1,2].map(c => n[c] + u[c] * ((j % 3 - 1) * .5 + Math.cos(t * 1.26) * .1) + v[c] * (((j / 3 | 0) - 1) * .5 + Math.sin(t * 1.26) * .1)), 1]);
+    }));
+    const globe = drones.map((_, i) => { const y = 1 - 2 * (i + .5) / drones.length, r = Math.sqrt(1 - y * y); return [r * Math.cos(i * 2.4), y, r * Math.sin(i * 2.4), i % 9 ? 0 : 1]; });
+    const solid = (pts, i, scale, ax, ay) => {
+      const q = pts[i % pts.length], r = turn(q, ax, ay), k = 5 / (5 - r[2]);
+      return [w / 2 + r[0] * scale * k, h * .38 + r[1] * scale * k, q[3]];
+    };
+    const drone = (g, b, dt) => {
+      const d = b - 64; // Drohnenshow von Schlag 64 bis 128
+      const text = d < 20 ? null : d >= 36 && d < 50 ? 'LEGIT DICE' : d >= 50 ? '2027' : null;
+      if (text) texts[text] ||= s.sample(text);
+      g.globalCompositeOperation = 'lighter';
+      drones.forEach((o, i) => {
+        let t;
+        if (text) { const pts = texts[text]; t = pts[i * pts.length / drones.length | 0]; }
+        else if (d < 12) t = solid(globe, i, S * .27, .35, spin);
+        else t = solid(cube, i, S * .17, spin * .8, spin);
+        const e = 1 - .9 ** dt;
+        o.x += (t[0] - o.x) * e; o.y += (t[1] - o.y) * e;
+        g.fillStyle = t[2] ? '#ff5a4a' : '#ffd27a';
+        g.globalAlpha = .18; g.beginPath(); g.arc(o.x, o.y, 6, 0, TAU); g.fill();
+        g.globalAlpha = 1; g.fillStyle = t[2] ? '#ffb0a0' : '#fff3d0'; g.fillRect(o.x - 1.5, o.y - 1.5, 3, 3);
+      });
+      g.globalCompositeOperation = 'source-over';
+    };
+
+    s.onPaint((g, dt) => {
+      const b = (Date.now() - target) / BEAT;
+      spin += .022 * dt;
+      // Suchscheinwerfer
+      if (b < 64 || b >= 128) {
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 5; i++) {
+          const x = w * (.1 + i * .2), a = -Math.PI / 2 + Math.sin(b * .2 + i * 1.9) * .55, len = h;
+          const gr = g.createLinearGradient(x, sea, x + Math.cos(a) * len, sea + Math.sin(a) * len);
+          gr.addColorStop(0, 'rgba(190,210,255,.22)'); gr.addColorStop(1, 'rgba(190,210,255,0)');
+          g.fillStyle = gr; g.beginPath(); g.moveTo(x, sea);
+          for (const o of [-.045, .045]) g.lineTo(x + Math.cos(a + o) * len, sea + Math.sin(a + o) * len);
+          g.fill();
+        }
+        g.globalCompositeOperation = 'source-over';
+      }
+      // Würfel-Meteore schlagen im Wasser ein
+      meteors = meteors.filter(m => {
+        m.x += m.vx * dt; m.y += m.vy * dt; m.vy += .12 * dt;
+        for (let i = 0; i < 4; i++) s.add(m.x + (R() - .5) * m.size, m.y + (R() - .5) * m.size, (R() - .5) * 2, -R() * 2, R() < .6 ? 0 : 2, 20 + R() * 25, .95, .02, 3, .2);
+        die(g, m.x, m.y, m.size, spin * 4 + m.size, spin * 3, .8);
+        if (m.y < sea) return true;
+        s.fountain(m.x, 0); s.fountain(m.x, 1); s.boom(m.x, sea - S * .08, 'ring', 1, .8); shock(m.x, sea); s.quake(22);
+        return false;
+      });
+      if (b >= 64 && b < 128) drone(g, b, dt);
+      // Finale: der Riesenwürfel kehrt zurück, wächst und explodiert bei Schlag 152
+      if (b >= 128 && b < 152) {
+        const k = (b - 128) / 24;
+        die(g, w / 2, sea - (sea - h * .4) * Math.min(1, k * 2), S * (.08 + .18 * k), spin * (1 + k * 5), spin * (2 + k * 6), .5 + k);
+      }
+      waves = waves.filter(o => (o.r += S * .035 * dt) < S * 1.3);
+      for (const o of waves) {
+        g.strokeStyle = `rgba(255,225,170,${1 - o.r / (S * 1.3)})`; g.lineWidth = 3 + 14 * (1 - o.r / (S * 1.3));
+        g.beginPath(); g.arc(o.x, o.y, o.r, 0, TAU); g.stroke();
+      }
+    });
+
     s.onFrame(() => {
-      const b = (Date.now() - target) / BEAT, beat = Math.floor(b), act = Math.max(0, Math.min(4, b / 32 | 0));
-      const p = beat - act * 32;
+      const b = (Date.now() - target) / BEAT, beat = Math.floor(b), act = Math.max(0, Math.min(4, b / 32 | 0)), p = beat - act * 32;
       box.style.background = b < 6 ? 'transparent' : ''; // Seite fällt sichtbar auseinander
-      const title = (act === 0 && b >= 4 && b < 24) || (act === 4 && p >= 24);
+      const title = (b >= 3 && b < 28) || b >= 153;
       if ((year.style.visibility === 'hidden') === title) {
         year.style.visibility = hello.style.visibility = title ? '' : 'hidden';
-        if (title) for (const el of [year, hello]) el.animate([{opacity:0, scale:1.6}, {opacity:1, scale:1}], {duration:1400, easing:'cubic-bezier(.2,.8,.3,1)'});
+        if (title) for (const el of [year, hello]) el.animate([{opacity:0, scale:3}, {opacity:1, scale:1}], {duration:900, easing:'cubic-bezier(.2,.9,.3,1)'});
       }
       if (beat === fired) return;
+      const first = fired === undefined;
       fired = beat;
-      if (b < 2) { // Mitternacht: alles auf einmal
-        [.15,.38,.62,.85].forEach((x, i) => s.boom(w * x, h * (i % 2 ? .2 : .34), i % 2 ? 'willow' : 'peony', i % 2 ? 0 : 1, 1.25));
-        [.06,.5,.94].forEach(x => s.fountain(w * x, 0));
+      if (first && b < 4) { nova(w / 2, h * .42); [.05,.28,.72,.95].forEach(x => s.fountain(w * x, 0)); }
+      if (act === 0 && p > 3) { s.rocket(any()); if (p % 4 === 0) { s.rocket('peony'); shock(w * R(), h * .3); } }
+      if (act === 1) {
+        if (p % 4 === 0 && p < 30) {
+          const left = p % 8 === 0;
+          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02)});
+        }
+        if (p % 2 === 0) s.rocket(p % 4 ? 'palm' : 'willow', undefined, undefined, 1.1, 0);
       }
-      if (act !== 3 || p === 0) s.clear();
-      if (act === 0) { s.rocket(any()); if (beat % 4 === 0) s.rocket('peony'); }
-      if (act === 1) { // Goldakt: Weiden und Palmen
-        if (beat % 2 === 0) s.rocket(beat % 4 ? 'palm' : 'willow', undefined, undefined, 1.2, 0);
-        if (beat % 8 === 4) { s.rocket('ring'); s.rocket('ring'); }
-      }
-      if (act === 2) { // Fächer vom Wasser, Schlag für Schlag
-        const x = w * (.1 + (p % 8) * .115);
-        s.fountain(x, p % 16 < 8 ? 0 : 1, (p % 8 - 3.5) * .06);
-        if (p % 2 === 0) s.rocket(p % 4 ? 'crackle' : 'ring');
-      }
-      if (act === 3) {
-        if (p === 0 || p === 16) s.write(p ? '2027' : 'LEGIT DICE');
-        if (p % 2 === 0) s.rocket('peony', w * (p % 4 ? .15 : .85), h * .6, .6);
-      }
-      if (act === 4) { // großes Finale
-        s.rocket(any()); s.rocket(any(), undefined, undefined, 1.2);
-        if (p >= 16) s.rocket('willow', undefined, h * (.1 + R() * .2), 1.3);
-        if (p % 4 === 0) { s.fountain(w * .1, 0, .1); s.fountain(w * .9, 0, -.1); }
+      if ((act === 2 || act === 3) && p % 4 === 0) { s.fountain(w * .04, 0, .08); s.fountain(w * .96, 0, -.08); }
+      if (act === 3 && p >= 24) { s.rocket(any()); s.rocket(any()); }
+      if (act === 3 && p === 31) shock(w / 2, h * .36);
+      if (act === 4) {
+        if (p === 24) nova(w / 2, h * .4);
+        s.rocket(any()); s.rocket(any(), undefined, undefined, p >= 16 ? 1.3 : 1);
+        if (p >= 24) s.rocket('willow', undefined, h * (.08 + R() * .2), 1.4, 0);
+        if (p % 2 === 0) s.fountain(w * (.1 + (p % 16) / 20), 0);
       }
     });
     // Ende zusammen mit der Musik, vorher nicht abbrechbar
