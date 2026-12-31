@@ -14,7 +14,7 @@
 
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ac, gain, buf, src, soundBtn;
+  let ac, gain, buf, src, soundBtn, stopMusic;
   function music() {
     if (!AC) return;
     try { navigator.audioSession.type = 'playback'; } catch (_) {}
@@ -34,6 +34,12 @@
       ac.resume();
     };
     ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, unlock, true));
+    stopMusic = () => {
+      ['pointerdown', 'touchend', 'keydown'].forEach(e => removeEventListener(e, unlock, true));
+      try { src?.stop(); } catch (_) {}
+      soundBtn?.remove();
+      ac?.close().catch(() => {});
+    };
     ac.resume().catch(() => {});
   }
 
@@ -287,7 +293,7 @@
       const t = (Date.now() - zero) / 1000;
       if (t >= (INTRO - 700) / 1000) {
         view.style.pointerEvents = 'none';
-        view.animate([{opacity:1}, {opacity:0}], {duration:700, fill:'forwards'}).onfinish = () => view.remove();
+        view.animate([{opacity:1}, {opacity:0}], {duration:Math.max(0, INTRO - (Date.now() - zero)), fill:'forwards'}).onfinish = () => view.remove();
         return;
       }
       p.globalCompositeOperation = 'destination-out'; p.fillStyle = 'rgba(0,0,0,.34)'; p.fillRect(0, 0, w, h);
@@ -409,6 +415,7 @@
     if (left <= -SHOW - INTRO) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
     if (left <= 0) {
       if (left > -INTRO) { intro(); return setTimeout(tick, 25); }
+      if (TEST) { stopMusic?.(); box.remove(); return; }
       target += INTRO; // die Show beginnt nach dem Intro
       return party();
     }
