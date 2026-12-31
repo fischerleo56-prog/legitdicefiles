@@ -14,7 +14,7 @@
 
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ac, gain, buf, src, soundBtn, unlockedAt = 0;
+  let ac, gain, buf, src, soundBtn;
   function music() {
     if (!AC) return;
     try { navigator.audioSession.type = 'playback'; } catch (_) {}
@@ -31,7 +31,6 @@
     // Browser erlauben Ton erst nach einem Klick oder Tippen
     const unlock = () => {
       if (ac.state === 'running') return;
-      unlockedAt = Date.now();
       ac.resume();
     };
     ['pointerdown', 'touchend', 'keydown'].forEach(e => addEventListener(e, unlock, true));
@@ -87,8 +86,7 @@
     #sv.sv-in .sv-t{font-size:28px;padding:12px 22px 8px;box-shadow:0 0 30px #f5c542}
     #sv .die{width:min(62vw,320px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:18%;border:10px solid #fff;font-size:min(34vw,180px);text-shadow:0 6px 0 rgba(0,0,0,.35);box-shadow:0 0 80px currentColor}
     #sv canvas{position:absolute;inset:0;width:100%;height:100%}
-    #sv.party{background:rgba(8,6,18,.7);cursor:pointer}
-    #sv .sv-x{position:absolute;top:12px;right:12px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;font-size:20px;cursor:pointer}
+    #sv.party{background:rgba(5,3,14,.88)}
     #sv h2{position:relative;margin:0;font-weight:400;text-shadow:0 6px 0 rgba(0,0,0,.5);animation:sv-pop 1.2s cubic-bezier(.2,1.8,.4,1) both}
     #sv .y{font-size:min(34vw,220px);line-height:1;color:#f5c542}
     #sv .g{font-size:min(9vw,56px);padding:0 16px}
@@ -142,108 +140,185 @@
     });
   }
 
-  // Live-Show ab 0 Uhr: 5 Szenen zu je 32 Schlägen. Läuft nach echter Uhrzeit, alle sehen dasselbe.
+  // Live-Show ab 0 Uhr: 5 Szenen zu je 32 Schlägen, nicht wegklickbar.
   function party() {
     collapse();
     box.className = 'big party';
-    box.innerHTML = `<canvas></canvas><h2 class="y">2027</h2><h2 class="g">${greet}</h2><button class="sv-x" aria-label="Close">✕</button>`;
-    const [cv, big, hello, x] = box.children;
-    const g = cv.getContext('2d'), w = cv.width = innerWidth, h = cv.height = innerHeight;
-    const R = Math.random, pick = () => COLORS[R() * 6 | 0], lucky = pick();
-    const PIPS = [[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
-    const die = (px, py, s, c, rot, n) => {
-      g.save(); g.translate(px, py); g.rotate(rot);
-      g.fillStyle = c; g.strokeStyle = g.shadowColor = '#fff'; g.lineWidth = Math.max(1, s * .06);
-      g.beginPath();
-      g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * .18) : g.rect(-s / 2, -s / 2, s, s);
-      g.fill(); g.stroke();
-      g.fillStyle = '#fff';
-      for (const i of PIPS[n]) { g.beginPath(); g.arc((i % 3 - 1) * s * .26, ((i / 3 | 0) - 1) * s * .26, s * .08, 0, 7); g.fill(); }
-      g.restore();
-    };
-    const rain = Array.from({length:36}, () => ({x:R() * w, off:R() * 2000, v:.12 + R() * .2, s:24 + R() * 40, c:pick(), n:R() * 6 | 0}));
-    // Punkte, aus denen die Würfel "2027" bilden
-    const m = document.createElement('canvas').getContext('2d');
-    m.canvas.width = w; m.canvas.height = h;
-    m.font = `${Math.min(w * .34, 300)}px 'Luckiest Guy',Impact,sans-serif`;
-    m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText('2027', w / 2, h * .36);
-    const data = m.getImageData(0, 0, w, h).data, gap = Math.max(8, w / 90 | 0), dots = [];
-    for (let py = 0; py < h; py += gap) for (let px = 0; px < w; px += gap)
-      if (data[(py * w + px) * 4 + 3] > 128) dots.push({x:px, y:py, sx:R() * w, sy:R() * h, c:pick()});
+    box.innerHTML = `<canvas></canvas><h2 class="y">2027</h2><h2 class="g">${greet}</h2>`;
+    const [cv, big, hello] = box.children;
+    const g = cv.getContext('2d'), w = cv.width = innerWidth, h = cv.height = innerHeight, S = Math.min(w, h);
+    const R = Math.random, TAU = Math.PI * 2, ci = () => R() * 6 | 0, lucky = ci();
+    const glow = COLORS.map(c => {
+      const m = document.createElement('canvas'), k = m.getContext('2d');
+      m.width = m.height = 32;
+      const gr = k.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, '#fff'); gr.addColorStop(.25, c); gr.addColorStop(1, 'transparent');
+      k.fillStyle = gr; k.fillRect(0, 0, 32, 32);
+      return m;
+    });
+    const spot = (x, y, r, c) => g.drawImage(glow[c], x - r, y - r, r * 2, r * 2);
 
-    let bits = [], fired, frame, over = false, timer;
-    const burst = () => {
-      const px = w * (.1 + R() * .8), py = h * (.08 + R() * .55), c = pick();
-      for (let k = 0; k < 60; k++) {
-        const a = R() * 7, v = 2 + R() * 5;
-        bits.push({x:px, y:py, c, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:70});
+    // echter 3D-Würfel
+    const FACES = [[[0,0,1],[1,0,0],[0,1,0]], [[0,0,-1],[-1,0,0],[0,1,0]], [[1,0,0],[0,0,-1],[0,1,0]],
+                   [[-1,0,0],[0,0,1],[0,1,0]], [[0,1,0],[1,0,0],[0,0,-1]], [[0,-1,0],[1,0,0],[0,0,1]]];
+    const PIPS = [[0,2,3,5,6,8],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8]];
+    const cube = (cx, cy, s, ax, ay, c) => {
+      const rot = ([x, y, z]) => {
+        const y1 = y * Math.cos(ax) - z * Math.sin(ax), z1 = y * Math.sin(ax) + z * Math.cos(ax);
+        return [x * Math.cos(ay) + z1 * Math.sin(ay), y1, z1 * Math.cos(ay) - x * Math.sin(ay)];
+      };
+      FACES.forEach(([n, u, v], f) => {
+        const depth = rot(n)[2];
+        if (depth <= .2) return;
+        const at = (a, b) => {
+          const p = rot([0, 1, 2].map(i => n[i] + u[i] * a + v[i] * b)), k = 5 / (5 - p[2]);
+          return [cx + p[0] * s * k, cy + p[1] * s * k];
+        };
+        const path = pts => { g.beginPath(); pts.forEach(p => g.lineTo(...p)); g.closePath(); };
+        path([at(-1,-1), at(1,-1), at(1,1), at(-1,1)]);
+        g.fillStyle = COLORS[c]; g.fill();
+        g.fillStyle = `rgba(0,0,0,${(1 - depth) * .55})`; g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = s * .08; g.lineJoin = 'round'; g.stroke();
+        g.fillStyle = '#fff';
+        for (const i of PIPS[f]) {
+          path(Array.from({length:12}, (_, j) => at((i % 3 - 1) * .52 + Math.cos(j / 12 * TAU) * .17, ((i / 3 | 0) - 1) * .52 + Math.sin(j / 12 * TAU) * .17)));
+          g.fill();
+        }
+      });
+    };
+
+    // Raketen und Explosionen: Kugel, Doppelring, Herz, Würfel
+    let rockets = [], bits = [], rings = [];
+    const rocket = () => rockets.push({x:w * (.08 + R() * .84), y:h, ty:h * (.1 + R() * .45), c:ci(), shape:ci() % 4});
+    const boom = (x, y, c, shape, power = 1) => {
+      const n = 80, speed = S / 70 * power;
+      rings.push({x, y, c, r:0});
+      for (let i = 0; i < n; i++) {
+        const a = i / n * TAU;
+        let vx = Math.cos(a), vy = Math.sin(a), m = .25 + R() * .75;
+        if (shape === 1) m = i % 2 ? 1 : .55;
+        if (shape === 2) { vx = Math.sin(a) ** 3; vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16; m = 1; }
+        if (shape === 3) { m = 1 / Math.max(Math.abs(vx), Math.abs(vy)) * .8; }
+        bits.push({x, y, c, vx:vx * m * speed, vy:vy * m * speed, life:75});
       }
     };
+    const stars = Array.from({length:140}, () => ({a:R() * TAU, z:R(), c:ci()}));
+    const flyers = Array.from({length:14}, (_, i) => ({a:R() * TAU, d:.25 + R() * .6, z:i / 14, c:i % 6, spin:R() * TAU}));
+    // Punktwolke, die nacheinander LEGIT, DICE und 2027 bildet
+    const words = ['LEGIT', 'DICE', '2027'].map(t => {
+      const m = document.createElement('canvas').getContext('2d');
+      m.canvas.width = w; m.canvas.height = h;
+      m.font = `${w * .9 / Math.max(3.2, t.length * .66)}px 'Luckiest Guy',Impact,sans-serif`;
+      m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(t, w / 2, h * .34);
+      const data = m.getImageData(0, 0, w, h).data, pts = [];
+      for (let y = 0; y < h; y += 6) for (let x = 0; x < w; x += 6) if (data[(y * w + x) * 4 + 3] > 128) pts.push([x, y]);
+      return pts;
+    });
+    const cloud = Array.from({length:Math.min(900, Math.max(...words.map(p => p.length)))}, () => ({x:R() * w, y:R() * h, c:ci()}));
+
+    let fired, frame, last = Date.now();
     const draw = () => {
-      const T = Date.now() - target, b = T / BEAT, beat = Math.floor(b);
-      const scene = Math.min(4, b / 32 | 0), p = b - scene * 32, hit = 1 - (b - beat);
-      g.clearRect(0, 0, w, h);
+      const now = Date.now(), dt = Math.min(3, (now - last) / 16.7); last = now;
+      const b = (now - target) / BEAT, beat = Math.floor(b), scene = Math.max(0, Math.min(4, b / 32 | 0));
+      const p = b - scene * 32, hit = (1 - (b - beat)) ** 2;
+      // Leuchtspuren: altes Bild nur teilweise wegwischen
+      g.globalCompositeOperation = 'destination-out';
+      g.fillStyle = `rgba(0,0,0,${scene === 2 ? .6 : .28})`; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'source-over';
       box.style.background = b < 6 ? 'transparent' : '';
+      const text = (scene === 0 && b >= 6) || (scene === 4 && p > 22);
       big.style.visibility = scene === 0 && b >= 6 ? '' : 'hidden';
-      hello.style.visibility = (scene === 0 && b >= 6) || (scene === 4 && p > 8) ? '' : 'hidden';
+      hello.style.visibility = text ? '' : 'hidden';
+      big.style.scale = 1 + hit * .14; hello.style.scale = 1 + hit * .05;
+      big.style.textShadow = `0 0 ${20 + hit * 60}px ${COLORS[(beat % 6 + 6) % 6]},0 6px 0 rgba(0,0,0,.5)`;
       if (beat !== fired) {
         fired = beat;
-        if (scene === 0 || (scene === 1 && beat % 4 === 0) || (scene === 2 && p > 8) || (scene === 4 && beat % 2 === 0)) burst();
-        if (scene === 3) { burst(); burst(); }
+        if (b < 8) for (let i = 0; i < 3; i++) boom(w * R(), h * R() * .7, ci(), ci() % 4, 1.3);
+        if (scene === 0 || scene === 3) { rocket(); rocket(); }
+        if (scene === 4) { rocket(); if (p > 22) { rocket(); rocket(); } }
+        if (scene === 2 && p >= 8 && (p | 0) % 2 === 0) boom(w * R(), h * R(), lucky, ci() % 4);
+        if (scene === 2 && (p | 0) === 8) boom(w / 2, h * .42, lucky, 0, 2.2);
       }
-      if (scene === 1) // Würfelregen
-        for (const d of rain) die(d.x, (T * d.v + d.off) % (h + 160) - 80, d.s * (1 + hit * .2), d.c, T * d.v / 90, d.n);
-      if (scene === 2) { // Glücksfarbe: Riesenwürfel rollt 8 Schläge und landet
-        const rolling = p < 8, s = Math.min(w, h) * .45 * (1 + hit * .08);
-        die(w / 2, h * .42, s, rolling ? COLORS[(b * 2 | 0) % 6] : lucky, rolling ? (8 - p) ** 2 * .2 : 0, rolling ? (b * 4 | 0) % 6 : 5);
-        if (!rolling) {
-          g.fillStyle = '#fff'; g.textAlign = 'center';
-          g.font = `${Math.min(w * .12, 70)}px 'Luckiest Guy',system-ui`;
-          g.fillText('🍀 2027 🍀', w / 2, h * .42 + s * .85);
+      if (scene === 1) { // Flug durch den Würfeltunnel
+        for (const s of stars) {
+          s.z = (s.z + .012 * dt * (1 + hit * 3)) % 1;
+          const r = s.z * s.z * Math.hypot(w, h) * .7;
+          spot(w / 2 + Math.cos(s.a) * r, h / 2 + Math.sin(s.a) * r, 2 + s.z * 7, s.c);
+        }
+        for (const f of flyers) f.z = (f.z + .006 * dt) % 1;
+        for (const f of [...flyers].sort((a, b) => a.z - b.z)) {
+          const r = f.d * f.z * S * 1.1;
+          cube(w / 2 + Math.cos(f.a) * r, h / 2 + Math.sin(f.a) * r * 1.5, 3 + f.z ** 3 * S * .13, b * .6 + f.spin, b * .45 + f.spin, f.c);
         }
       }
-      if (scene === 3) // Scheinwerfer (ohne Blitzen)
-        for (let i = 0; i < 6; i++) {
-          const px = w * (i + .5) / 6, a = Math.sin(b * Math.PI / 4 + i) * .6;
-          g.globalAlpha = .22; g.fillStyle = COLORS[i];
-          g.beginPath(); g.moveTo(px, h);
-          g.lineTo(px + Math.sin(a - .08) * h * 1.4, h - Math.cos(a) * h * 1.4);
-          g.lineTo(px + Math.sin(a + .08) * h * 1.4, h - Math.cos(a) * h * 1.4);
-          g.fill(); g.globalAlpha = 1;
+      if (scene === 3) { // Laser, Neonboden, tanzende Würfel
+        g.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < 12; i++) {
+          const x = i % 2 ? w : 0, a = Math.sin(b * Math.PI / 4 + i * .7) * .5 + .7;
+          g.strokeStyle = COLORS[i % 6]; g.lineWidth = 2 + hit * 5; g.beginPath(); g.moveTo(x, h);
+          g.lineTo(x + (i % 2 ? -1 : 1) * Math.cos(a + i * .06) * h * 1.6, h - Math.sin(a + i * .06) * h * 1.6); g.stroke();
         }
-      if (scene === 4) { // Würfel fliegen zu "2027" zusammen
-        const k = 1 - (1 - Math.min(1, p / 8)) ** 3;
-        for (const d of dots) die(d.sx + (d.x - d.sx) * k, d.sy + (d.y - d.sy) * k, gap * (.85 + hit * .25), d.c, (1 - k) * 8, 0);
+        g.strokeStyle = '#e040fb'; g.lineWidth = 1.5; g.beginPath();
+        for (let i = -8; i <= 8; i++) { g.moveTo(w / 2 + i * w * .04, h * .7); g.lineTo(w / 2 + i * w * .3, h); }
+        for (let i = 0; i < 8; i++) { const y = h * .7 + ((i + b % 1) / 8) ** 2 * h * .3; g.moveTo(0, y); g.lineTo(w, y); }
+        g.stroke();
+        g.globalCompositeOperation = 'source-over';
+        for (let i = 0; i < 3; i++)
+          cube(w * (.2 + i * .3), h * .62 - Math.abs(Math.sin((b + i / 3) * Math.PI)) * h * .12, S * .08, b + i, b * .7 + i, (i * 2 + beat) % 6);
       }
-      bits = bits.filter(q => q.life-- > 0);
+      g.globalCompositeOperation = 'lighter';
+      rockets = rockets.filter(r => {
+        r.y -= h / 42 * dt;
+        spot(r.x, r.y, 9, r.c);
+        if (r.y > r.ty) return true;
+        boom(r.x, r.y, r.c, r.shape);
+        return false;
+      });
+      bits = bits.filter(q => (q.life -= dt) > 0);
       for (const q of bits) {
-        q.x += q.vx; q.y += q.vy; q.vx *= .97; q.vy = q.vy * .97 + .08;
-        g.globalAlpha = q.life / 70; g.fillStyle = q.c; g.fillRect(q.x, q.y, 7, 7);
+        q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .965; q.vy = q.vy * .965 + .07 * dt;
+        spot(q.x, q.y, 2 + q.life / 11, q.c);
+      }
+      rings = rings.filter(r => (r.r += S / 40 * dt) < S * .45);
+      for (const r of rings) {
+        g.globalAlpha = 1 - r.r / (S * .45); g.strokeStyle = COLORS[r.c]; g.lineWidth = 4;
+        g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
       }
       g.globalAlpha = 1;
+      if (scene === 4) {
+        g.globalCompositeOperation = 'source-over';
+        const pts = words[Math.min(2, p / 10 | 0)];
+        cloud.forEach((d, i) => {
+          const t = pts[i * 7 % pts.length], e = 1 - .86 ** dt;
+          d.x += (t[0] - d.x) * e; d.y += (t[1] - d.y) * e;
+          spot(d.x, d.y, 3.5 + hit * 1.5, d.c);
+        });
+      }
+      g.globalCompositeOperation = 'source-over';
+      if (scene === 2) { // Riesenwürfel: dreht sich, landet, zeigt die Glücksfarbe
+        const t = Math.min(1, p / 8), spin = (1 - t) ** 2 * 18, land = t === 1;
+        cube(w / 2, h * .42, S * .2 * (.3 + .7 * t) * (1 + hit * .1), spin + (land ? Math.sin(b) * .12 : 0), spin * 1.3 + (land ? Math.cos(b / 2) * .2 : 0), land ? lucky : (beat % 6 + 6) % 6);
+        if (land) {
+          g.fillStyle = '#fff'; g.textAlign = 'center'; g.shadowColor = COLORS[lucky]; g.shadowBlur = 30;
+          g.font = `${Math.min(w * .13, 80)}px 'Luckiest Guy',system-ui`;
+          g.fillText('🍀 2027 🍀', w / 2, h * .42 + S * .42);
+          g.shadowBlur = 0;
+        }
+      }
+      // ein Lichtblitz beim Drop und bei jedem Szenenwechsel, Wackeln beim Drop
+      if (p >= 0 && p < 1.5) { g.fillStyle = `rgba(255,255,255,${.8 * (1 - p / 1.5)})`; g.fillRect(0, 0, w, h); }
+      const shake = b < 8 ? hit * 12 : 0;
+      cv.style.transform = `translate(${(R() - .5) * shake}px,${(R() - .5) * shake}px)`;
       frame = requestAnimationFrame(draw);
     };
-    const end = () => { // Ausblenden, Seite setzt sich wieder zusammen
-      if (over) return;
-      over = true;
-      clearTimeout(timer);
-      if (ac) {
-        const t = ac.currentTime;
-        if (src && target + SHOW - Date.now() > 1400) { // früher geschlossen
-          gain.gain.cancelScheduledValues(t);
-          gain.gain.setValueAtTime(gain.gain.value, t);
-          gain.gain.linearRampToValueAtTime(0, t + 1.2);
-          src.stop(t + 1.3);
-        }
-        soundBtn.remove();
-      }
+    // Ende zusammen mit der Musik, vorher nicht abbrechbar
+    setTimeout(() => {
+      soundBtn?.remove();
       box.animate([{opacity:1}, {opacity:0, transform:'scale(1.15)'}], {duration:1250, fill:'forwards'})
         .onfinish = () => { cancelAnimationFrame(frame); box.remove(); };
       box.style.pointerEvents = 'none';
       falls.forEach(a => { a.effect.updateTiming({delay:0, duration:1250}); a.reverse(); a.onfinish = () => a.cancel(); });
-    };
-    x.onclick = end;
-    timer = setTimeout(end, Math.max(0, target + SHOW - Date.now()));
+    }, Math.max(0, target + SHOW - Date.now()));
     draw();
   }
 
