@@ -79,11 +79,13 @@
     const css = document.createElement('style');
     css.textContent = `
     #sv{position:fixed;top:8px;right:8px;z-index:2147483000;font-family:'Luckiest Guy',system-ui,sans-serif;color:#fff;text-align:center}
-    #sv .sv-t{padding:8px 16px 5px;border-radius:99px;background:rgba(10,10,20,.85);border:2px solid #f5c542;font-size:18px;white-space:nowrap;font-variant-numeric:tabular-nums}
+    #sv .sv-t{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;width:104px;padding:4px 8px 8px;border-radius:18px;border:3px solid transparent;background:linear-gradient(#141024,#0a0814) padding-box,conic-gradient(from var(--sv-a),#e53935,#fb8c00,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935) border-box;box-shadow:0 8px 24px rgba(0,0,0,.45),0 0 18px rgba(245,197,66,.45);animation:sv-spin 3s linear infinite;box-sizing:content-box}
+    @property --sv-a{syntax:'<angle>';initial-value:0deg;inherits:false}
+    @keyframes sv-spin{to{--sv-a:360deg}}
+    #sv .sv-l{width:100%;font-style:normal;font-size:13px;letter-spacing:.1em;color:#ffd54a;text-shadow:0 0 10px #f5c542}
+    #sv .sv-d{width:32px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:10px;border:2px solid #fff;box-sizing:border-box;font-style:normal;font-size:18px;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 rgba(0,0,0,.4);box-shadow:inset 0 -5px 0 rgba(0,0,0,.25)}
     #sv.big{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,6,18,.82)}
     #sv .die span{display:inline-block}
-    #sv .sv-t{display:inline-block;transition:font-size 1s,padding 1s}
-    #sv.sv-in .sv-t{font-size:28px;padding:12px 22px 8px;box-shadow:0 0 30px #f5c542}
     #sv .die{width:min(62vw,320px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:18%;border:10px solid #fff;font-size:min(34vw,180px);text-shadow:0 6px 0 rgba(0,0,0,.35);box-shadow:0 0 80px currentColor}
     #sv canvas{position:absolute;inset:0;width:100%;height:100%}
     #sv.party{background:rgba(5,3,14,.88)}
@@ -107,9 +109,14 @@
     if (left > FINALE) {
       const s = Math.ceil((left - FINALE > 0 ? left : 0) / 1000);
       const p = n => String(n).padStart(2, '0');
-      const text = `🎆 ${p(s / 3600 | 0)}:${p((s / 60 | 0) % 60)}:${p(s % 60)}`;
-      if (!box.firstChild) box.innerHTML = '<div class="sv-t"></div>';
-      if (box.firstChild.textContent !== text) box.firstChild.textContent = text;
+      if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">✨ 2027 ✨</i>' +
+        [0, 4, 5].map(c => `<i class="sv-d" style="background:${COLORS[c]}"></i>`).join('') + '</div>';
+      const parts = [p(s / 3600 | 0), p((s / 60 | 0) % 60), p(s % 60)];
+      box.querySelectorAll('.sv-d').forEach((el, i) => {
+        if (el.textContent === parts[i]) return;
+        el.textContent = parts[i]; // Kachel klappt um
+        el.animate([{transform:'perspective(200px) rotateX(-90deg)'}, {transform:'none'}], {duration:350, easing:'ease-out'});
+      });
     } else {
       let rest = left, i = STEPS.length - 1;
       while (rest > STEPS[i]) rest -= STEPS[i--];
