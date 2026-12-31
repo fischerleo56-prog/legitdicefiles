@@ -11,6 +11,56 @@
   const greet = GREET[window.LEGIT_LANG] || GREET.en;
   let target, box, shown, lastBeat, falls = [];
 
+  /* ---------- Brainrot-Crew (eigene Figuren) ---------- */
+  const ID = 'sab1';
+  const CREW = [['🐊','Krokodilo Böllerino','#9dff57'], ['🐧','Pinguino Sektkorko','#35e0ff'], ['🦙','Lamalino Konfettino','#ff3ea5'],
+    ['🐸','Froschini Raketini','#b57bff'], ['🐙','Krakini Discoletto','#ff8a3d'], ['🐉','Dragoni Mitternachti','#ffd34d']];
+  const sprite = (g, i, x, y, size, rot = 0, label = false) => {
+    const [icon, name, aura] = CREW[i];
+    const color = i === 5 ? `hsl(${Date.now() / 6 % 360} 100% 65%)` : aura; // der OG schillert
+    g.save(); g.translate(x, y); g.rotate(rot);
+    g.shadowColor = color; g.shadowBlur = size * .4;
+    g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `${size}px sans-serif`; g.fillText(icon, 0, 0);
+    if (label) { g.font = `${Math.max(13, size * .18)}px 'Luckiest Guy',system-ui,sans-serif`; g.fillStyle = color; g.fillText(name, 0, size * .72); }
+    g.restore();
+  };
+
+  // Laufband vor Mitternacht: Brainrots antippen und schnappen (nur Spaß, ohne Wert)
+  let belt, beltTimer;
+  function stopBelt() {
+    if (!belt) return;
+    clearInterval(beltTimer); belt.remove(); belt = null;
+    document.body.style.paddingBottom = '';
+  }
+  function startBelt() {
+    let got = 0;
+    try { got = Number(localStorage.getItem(ID)) || 0; } catch (_) {}
+    belt = document.createElement('div');
+    belt.id = 'sb';
+    belt.innerHTML = '<style>#sb{position:fixed;left:0;right:0;bottom:0;height:64px;overflow:hidden;z-index:2147482999;border-top:3px solid #ffd34d;box-shadow:0 -6px 28px #ff3ea588;background:repeating-linear-gradient(115deg,#1d0b45 0 22px,#31136e 22px 44px)}' +
+      '#sb button{all:unset;cursor:pointer;position:absolute;left:100%;top:5px;width:54px;height:54px;border-radius:14px;text-align:center;font-size:32px;line-height:54px;background:#12062e;box-shadow:0 0 14px var(--c),inset 0 0 12px var(--c);animation:sb-walk 11s linear forwards}' +
+      '#sb button:focus-visible{outline:3px solid #fff}@keyframes sb-walk{to{transform:translateX(calc(-100vw - 70px))}}' +
+      "#sb b,#sb .x{position:absolute;z-index:1;top:4px;font:14px 'Luckiest Guy',system-ui,sans-serif;color:#ffd34d;background:#000b;border-radius:8px;padding:3px 8px}#sb b{left:6px}#sb .x{right:6px}</style><b></b><button class=\"x\" aria-label=\"Close\">×</button>";
+    const score = belt.querySelector('b'), close = belt.querySelector('.x');
+    close.style.cssText = 'left:auto;right:6px;top:4px;width:24px;height:24px;font-size:18px;line-height:24px;animation:none';
+    close.onclick = stopBelt;
+    const show = () => { score.textContent = '🧠 ' + got; };
+    show();
+    const spawn = () => {
+      if (document.hidden || !belt) return;
+      const i = Math.random() < .03 ? 5 : Math.random() * 5 | 0, el = document.createElement('button');
+      el.textContent = CREW[i][0]; el.title = CREW[i][1]; el.setAttribute('aria-label', CREW[i][1]);
+      el.style.setProperty('--c', CREW[i][2]);
+      el.onclick = () => { el.remove(); got++; show(); try { localStorage.setItem(ID, got); } catch (_) {} };
+      el.onanimationend = () => el.remove();
+      belt.append(el);
+    };
+    document.documentElement.append(belt);
+    document.body.style.paddingBottom = '72px';
+    spawn(); beltTimer = setInterval(spawn, 1800);
+  }
+
   /* ---------- Musik ---------- */
   const AC = window.AudioContext || window.webkitAudioContext;
   let ac, gain, buf, src, soundBtn;
@@ -185,7 +235,7 @@
     const sample = text => {
       const m = document.createElement('canvas').getContext('2d');
       m.canvas.width = w; m.canvas.height = h;
-      m.font = `900 ${Math.min(h * .2, w * 1.3 / text.length)}px Cinzel,Georgia,serif`;
+      m.font = `900 ${text.codePointAt(0) > 0xffff ? S * .5 : Math.min(h * .2, w * 1.3 / text.length)}px Cinzel,Georgia,serif`;
       m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText(text, w / 2, h * .36, w * .94);
       const data = m.getImageData(0, 0, w, h).data, pts = [], step = Math.max(4, S / 100 | 0);
       for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) if (data[(y * w + x) * 4 + 3] > 128) pts.push([x, y]);
@@ -269,18 +319,19 @@
     // außerhalb von <body>, damit der Fokus-Modus der Würfel ihn nicht ausblendet
     document.documentElement.append(font, css, box);
     music();
+    if (left > FINALE) startBelt();
     tick();
   }
 
   function tick() {
     const left = target - Date.now();
     sync();
-    if (left <= -SHOW) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
-    if (left <= 0) return party();
+    if (left <= -SHOW) { stopBelt(); soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
+    if (left <= 0) { stopBelt(); return party(); }
     if (left > FINALE) {
       const s = Math.ceil(left / 1000);
       const p = n => String(n).padStart(2, '0');
-      if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">✨ 2027 ✨</i>' +
+      if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">🐉 2027 🐊</i>' +
         ['#e53935','#1e88e5','#8e24aa'].map(c => `<i class="sv-d" style="background:${c}"></i>`).join('') + '</div>';
       const parts = [p(s / 3600 | 0), p((s / 60 | 0) % 60), p(s % 60)];
       box.querySelectorAll('.sv-d').forEach((el, i) => {
@@ -292,6 +343,7 @@
       let rest = left, i = STEPS.length - 1;
       while (rest > STEPS[i]) rest -= STEPS[i--];
       const n = 10 - i;
+      stopBelt();
       if (n !== shown) {
         shown = n;
         const s = stage(), el = s.num.firstChild;
@@ -303,6 +355,8 @@
           const cx = s.w / 2, cy = s.h * .42;
           spin += (.008 + k * k * .09) * dt;
           die(g, cx, cy, s.S * (.02 + .25 * k * k), spin, spin * 1.37, .3 + k);
+          const who = n === 1 ? 5 : (10 - n) % 5;
+          sprite(g, who, s.w * (n % 2 ? .22 : .78), s.h * .72 - Math.abs(Math.sin(spin * 9)) * s.S * .05, s.S * .15, Math.sin(spin * 7) * .15, true);
           for (let j = 0; j < 1 + k * 5; j++) { // Funken werden angesaugt
             const a = R() * TAU, r = s.S * (.35 + R() * .3), v = s.S * .011;
             s.add(cx + Math.cos(a) * r, cy + Math.sin(a) * r, -(Math.cos(a) + Math.sin(a) * .6) * v, -(Math.sin(a) - Math.cos(a) * .6) * v, R() < .7 ? 0 : 5, 26, .98, 0, 1.6);
@@ -351,8 +405,8 @@
       caption.animate([{opacity:0, letterSpacing:'.6em', filter:'blur(12px)'}, {opacity:1, letterSpacing:'.2em', filter:'blur(0)', offset:.25},
         {opacity:1, letterSpacing:'.16em', offset:.8}, {opacity:0, letterSpacing:'.12em', filter:'blur(8px)'}], {duration:5500, easing:'ease-out'});
     };
-    const chapters = {32:['Die Würfel fallen', 'The dice are falling'], 64:['Tausend Lichter', 'A thousand lights'],
-      128:['Abflug ins neue Jahr', 'Warp into the new year'], 160:['Deine Glücksgalaxie', 'Your lucky galaxy'], 196:['Das große Finale', 'The grand finale']};
+    const chapters = {32:['Brainrot-Meteore!', 'Brainrot meteors!'], 64:['Die Crew am Himmel', 'The crew takes the sky'],
+      128:['Der große Heist', 'The great heist'], 160:['Regenbogen-Mutation', 'Rainbow mutation'], 196:['Der OG spawnt', 'The OG is spawning']};
 
     // Warpflug durch Sterne und Lichtportale
     const stars = Array.from({length:420}, () => ({x:R() * 2 - 1, y:R() * 2 - 1, z:R()}));
@@ -424,7 +478,9 @@
     };
     const drone = (g, b, dt) => {
       const d = b - 64; // Drohnenshow von Schlag 64 bis 128
-      const text = d < 20 ? null : d >= 36 && d < 50 ? 'LEGIT DICE' : d >= 50 ? '2027' : null;
+      const text = d < 12 ? null : d < 20 ? '🐊' : d < 26 ? '🐙' : d >= 36 && d < 46 ? 'LEGIT DICE' : d >= 46 && d < 54 ? '🐉' : d >= 54 ? '2027' : null;
+      const pet = CREW.findIndex(c => c[0] === text);
+      if (pet >= 0) { g.globalAlpha = .3; sprite(g, pet, w / 2, h * .38, S * .46); g.globalAlpha = 1; }
       if (text) texts[text] ||= s.sample(text);
       g.globalCompositeOperation = 'lighter';
       drones.forEach((o, i) => {
@@ -461,7 +517,8 @@
       meteors = meteors.filter(m => {
         m.x += m.vx * dt; m.y += m.vy * dt; m.vy += .12 * dt;
         for (let i = 0; i < 4; i++) s.add(m.x + (R() - .5) * m.size, m.y + (R() - .5) * m.size, (R() - .5) * 2, -R() * 2, R() < .6 ? 0 : 2, 20 + R() * 25, .95, .02, 3, .2);
-        die(g, m.x, m.y, m.size, spin * 4 + m.size, spin * 3, .8);
+        if (m.pet === undefined) die(g, m.x, m.y, m.size, spin * 4 + m.size, spin * 3, .8);
+        else sprite(g, m.pet, m.x, m.y, m.size * 3, spin * 4);
         if (m.y < sea) return true;
         s.fountain(m.x, 0); s.fountain(m.x, 1); s.boom(m.x, sea - S * .08, 'ring', 1, .8); shock(m.x, sea); s.quake(22);
         return false;
@@ -470,12 +527,20 @@
       if (b >= 128 && b < 192) { // Weltall: blendet über die Stadt
         g.fillStyle = `rgba(2,3,14,${Math.min(.97, (b - 128) / 3, (192 - b) / 2)})`; g.fillRect(0, 0, w, h);
         if (b < 160) warp(g, (b - 128) / 32, dt); else milky(g, (b - 160) / 32);
+        for (let i = 0; i < 5; i++) { // Crew kreist durchs All
+          const a = spin * .8 + i * TAU / 5;
+          sprite(g, i, w / 2 + Math.cos(a) * S * .38, h * .45 + Math.sin(a) * S * .24, S * .1 * (1 + .35 * Math.sin(a)), Math.sin(spin * 4 + i) * .3);
+        }
       }
       // Finale: der Riesenwürfel kehrt zurück, wächst und explodiert bei Schlag 152
       if (b >= 192 && b < 216) {
         const k = (b - 192) / 24;
         die(g, w / 2, sea - (sea - h * .4) * Math.min(1, k * 2), S * (.08 + .18 * k), spin * (1 + k * 5), spin * (2 + k * 6), .5 + k);
       }
+      // Brainrot-Parade auf dem Wasser, ganz am Ende der riesige OG
+      if ((b >= 6 && b < 64) || (b >= 192 && b < 224)) for (let i = 0; i < 5; i++)
+        sprite(g, i, ((b * .045 + i / 5) % 1) * (w + 200) - 100, sea - S * .04 - Math.abs(Math.sin(b * Math.PI + i)) * S * .07, S * .11, Math.sin(b * Math.PI + i) * .2);
+      if (b >= 216) sprite(g, 5, w / 2, h * .73, S * .28 * Math.min(1, (b - 216) / 2), Math.sin(b * Math.PI) * .08, true);
       waves = waves.filter(o => (o.r += S * .035 * dt) < S * 1.3);
       for (const o of waves) {
         g.strokeStyle = `rgba(255,225,170,${1 - o.r / (S * 1.3)})`; g.lineWidth = 3 + 14 * (1 - o.r / (S * 1.3));
@@ -501,7 +566,7 @@
       if (act === 1) {
         if (p % 4 === 0 && p < 30) {
           const left = p % 8 === 0;
-          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02)});
+          meteors.push({x:left ? -40 : w + 40, y:h * R() * .15, vx:(left ? 1 : -1) * w / (90 + R() * 40), vy:h * .002, size:S * (.035 + R() * .02), pet:p % 8 ? (p / 4) % 5 : undefined});
         }
         if (p % 2 === 0) s.rocket(p % 4 ? 'palm' : 'willow', undefined, undefined, 1.1, 0);
       }
