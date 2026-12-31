@@ -3,7 +3,7 @@
   'use strict';
   const TEST = !!window.SILVESTER_TEST;
   // Song: Drop bei 29,95 s = 0:00:00. Alles rechnet in Taktschlägen.
-  const BEAT = 501.5, DROP = 29950, SONG = 47255;
+  const BEAT = 501.5, DROP = 29950, SHOW = 160 * BEAT, LOOP = 32 * BEAT; // Show 80 s, Drop-Teil wiederholt sich
   // Schläge je Zahl 10 → 1: wird langsamer, zusammen 40 Schläge (20 s)
   const STEPS = [2,2,2,4,4,4,4,4,6,8].map(n => n * BEAT);
   const FINALE = STEPS.reduce((a, b) => a + b);
@@ -43,35 +43,40 @@
     if (!ac) return;
     soundBtn.style.display = ac.state === 'running' ? 'none' : '';
     const pos = (Date.now() - target + DROP) / 1000 + (ac.outputLatency || 0);
-    if (pos >= SONG / 1000) { soundBtn.remove(); return; }
-    if (src || !buf || ac.state !== 'running' || pos < -3) return;
-    const t = ac.currentTime, zero = t - pos, end = zero + SONG / 1000;
-    const from = Math.max(t, zero);
+    if (pos >= (DROP + SHOW) / 1000) { soundBtn.remove(); return; }
+    if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE) / 1000 - 3) return;
+    const t = ac.currentTime, zero = t - pos, end = zero + (DROP + SHOW) / 1000;
+    const first = (DROP - FINALE) / 1000; // Musik erst ab 20 s vor 0 Uhr
+    const from = Math.max(t, zero + first);
+    const a = DROP / 1000, len = LOOP / 1000;
+    const offset = Math.max(first, pos);
     src = ac.createBufferSource();
     src.buffer = buf;
+    src.loop = true; src.loopStart = a; src.loopEnd = a + len;
     src.connect(gain);
     gain.gain.setValueAtTime(0, from); // einblenden
     gain.gain.linearRampToValueAtTime(1, Math.min(from + 1.5, end));
-    if (end - 2.5 > from + 1.5) {      // ausblenden
-      gain.gain.setValueAtTime(1, end - 2.5);
+    if (end - 3 > from + 1.5) {      // ausblenden
+      gain.gain.setValueAtTime(1, end - 3);
       gain.gain.linearRampToValueAtTime(0, end);
     }
-    src.start(from, Math.max(0, pos));
+    src.start(from, offset < a + len ? offset : a + (offset - a) % len);
+    src.stop(end);
   }
 
   // Puls auf jedem Taktschlag, solange der Song läuft
   function pulse(left) {
     const beat = Math.floor(-left / BEAT);
-    if (beat === lastBeat || left > DROP || left <= 0) return;
+    if (beat === lastBeat || left > FINALE || left <= 0) return;
     lastBeat = beat;
     const el = box.querySelector('.die span, .sv-t');
     if (el) el.animate([{transform:'scale(1.18)'}, {transform:'scale(1)'}], {duration:BEAT * .8, easing:'ease-out'});
   }
 
   function start() {
-    target = TEST ? Date.now() + DROP + 2000 : new Date(2027, 0, 1).getTime();
+    target = TEST ? Date.now() + 10000 + FINALE : new Date(2027, 0, 1).getTime();
     const left = target - Date.now();
-    if (left <= 0 || left > 864e5) return; // nur an Silvester
+    if (left <= -SHOW || left > 864e5) return; // nur an Silvester
     const css = document.createElement('style');
     css.textContent = `
     #sv{position:fixed;top:8px;right:8px;z-index:2147483000;font-family:'Luckiest Guy',system-ui,sans-serif;color:#fff;text-align:center}
@@ -83,6 +88,7 @@
     #sv .die{width:min(62vw,320px);aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:18%;border:10px solid #fff;font-size:min(34vw,180px);text-shadow:0 6px 0 rgba(0,0,0,.35);box-shadow:0 0 80px currentColor}
     #sv canvas{position:absolute;inset:0;width:100%;height:100%}
     #sv.party{background:rgba(8,6,18,.7);cursor:pointer}
+    #sv .sv-x{position:absolute;top:12px;right:12px;width:44px;height:44px;margin:0;padding:0;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.5);color:#fff;font-size:20px;cursor:pointer}
     #sv h2{position:relative;margin:0;font-weight:400;text-shadow:0 6px 0 rgba(0,0,0,.5);animation:sv-pop 1.2s cubic-bezier(.2,1.8,.4,1) both}
     #sv .y{font-size:min(34vw,220px);line-height:1;color:#f5c542}
     #sv .g{font-size:min(9vw,56px);padding:0 16px}
@@ -98,7 +104,7 @@
   function tick() {
     const left = target - Date.now();
     sync();
-    if (left <= -60000) { soundBtn?.remove(); return box.remove(); } // Tab hat geschlafen
+    if (left <= -SHOW) { soundBtn?.remove(); return box.remove(); } // Tab hat geschlafen
     if (left <= 0) return party();
     if (left > FINALE) {
       const s = Math.ceil((left - FINALE > 0 ? left : 0) / 1000);
@@ -106,7 +112,6 @@
       const text = `🎆 ${p(s / 3600 | 0)}:${p((s / 60 | 0) % 60)}:${p(s % 60)}`;
       if (!box.firstChild) box.innerHTML = '<div class="sv-t"></div>';
       if (box.firstChild.textContent !== text) box.firstChild.textContent = text;
-      box.classList.toggle('sv-in', left <= DROP); // Song-Start
     } else {
       let rest = left, i = STEPS.length - 1;
       while (rest > STEPS[i]) rest -= STEPS[i--];
@@ -137,17 +142,94 @@
     });
   }
 
+  // Live-Show ab 0 Uhr: 5 Szenen zu je 32 Schlägen. Läuft nach echter Uhrzeit, alle sehen dasselbe.
   function party() {
     collapse();
     box.className = 'big party';
-    box.style.background = 'transparent';
-    box.innerHTML = '';
-    let over = false, frame, timer, fired;
+    box.innerHTML = `<canvas></canvas><h2 class="y">2027</h2><h2 class="g">${greet}</h2><button class="sv-x" aria-label="Close">✕</button>`;
+    const [cv, big, hello, x] = box.children;
+    const g = cv.getContext('2d'), w = cv.width = innerWidth, h = cv.height = innerHeight;
+    const R = Math.random, pick = () => COLORS[R() * 6 | 0], lucky = pick();
+    const PIPS = [[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
+    const die = (px, py, s, c, rot, n) => {
+      g.save(); g.translate(px, py); g.rotate(rot);
+      g.fillStyle = c; g.strokeStyle = g.shadowColor = '#fff'; g.lineWidth = Math.max(1, s * .06);
+      g.beginPath();
+      g.roundRect ? g.roundRect(-s / 2, -s / 2, s, s, s * .18) : g.rect(-s / 2, -s / 2, s, s);
+      g.fill(); g.stroke();
+      g.fillStyle = '#fff';
+      for (const i of PIPS[n]) { g.beginPath(); g.arc((i % 3 - 1) * s * .26, ((i / 3 | 0) - 1) * s * .26, s * .08, 0, 7); g.fill(); }
+      g.restore();
+    };
+    const rain = Array.from({length:36}, () => ({x:R() * w, off:R() * 2000, v:.12 + R() * .2, s:24 + R() * 40, c:pick(), n:R() * 6 | 0}));
+    // Punkte, aus denen die Würfel "2027" bilden
+    const m = document.createElement('canvas').getContext('2d');
+    m.canvas.width = w; m.canvas.height = h;
+    m.font = `${Math.min(w * .34, 300)}px 'Luckiest Guy',Impact,sans-serif`;
+    m.textAlign = 'center'; m.textBaseline = 'middle'; m.fillText('2027', w / 2, h * .36);
+    const data = m.getImageData(0, 0, w, h).data, gap = Math.max(8, w / 90 | 0), dots = [];
+    for (let py = 0; py < h; py += gap) for (let px = 0; px < w; px += gap)
+      if (data[(py * w + px) * 4 + 3] > 128) dots.push({x:px, y:py, sx:R() * w, sy:R() * h, c:pick()});
+
+    let bits = [], fired, frame, over = false, timer;
+    const burst = () => {
+      const px = w * (.1 + R() * .8), py = h * (.08 + R() * .55), c = pick();
+      for (let k = 0; k < 60; k++) {
+        const a = R() * 7, v = 2 + R() * 5;
+        bits.push({x:px, y:py, c, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:70});
+      }
+    };
+    const draw = () => {
+      const T = Date.now() - target, b = T / BEAT, beat = Math.floor(b);
+      const scene = Math.min(4, b / 32 | 0), p = b - scene * 32, hit = 1 - (b - beat);
+      g.clearRect(0, 0, w, h);
+      box.style.background = b < 6 ? 'transparent' : '';
+      big.style.visibility = scene === 0 && b >= 6 ? '' : 'hidden';
+      hello.style.visibility = (scene === 0 && b >= 6) || (scene === 4 && p > 8) ? '' : 'hidden';
+      if (beat !== fired) {
+        fired = beat;
+        if (scene === 0 || (scene === 1 && beat % 4 === 0) || (scene === 2 && p > 8) || (scene === 4 && beat % 2 === 0)) burst();
+        if (scene === 3) { burst(); burst(); }
+      }
+      if (scene === 1) // Würfelregen
+        for (const d of rain) die(d.x, (T * d.v + d.off) % (h + 160) - 80, d.s * (1 + hit * .2), d.c, T * d.v / 90, d.n);
+      if (scene === 2) { // Glücksfarbe: Riesenwürfel rollt 8 Schläge und landet
+        const rolling = p < 8, s = Math.min(w, h) * .45 * (1 + hit * .08);
+        die(w / 2, h * .42, s, rolling ? COLORS[(b * 2 | 0) % 6] : lucky, rolling ? (8 - p) ** 2 * .2 : 0, rolling ? (b * 4 | 0) % 6 : 5);
+        if (!rolling) {
+          g.fillStyle = '#fff'; g.textAlign = 'center';
+          g.font = `${Math.min(w * .12, 70)}px 'Luckiest Guy',system-ui`;
+          g.fillText('🍀 2027 🍀', w / 2, h * .42 + s * .85);
+        }
+      }
+      if (scene === 3) // Scheinwerfer (ohne Blitzen)
+        for (let i = 0; i < 6; i++) {
+          const px = w * (i + .5) / 6, a = Math.sin(b * Math.PI / 4 + i) * .6;
+          g.globalAlpha = .22; g.fillStyle = COLORS[i];
+          g.beginPath(); g.moveTo(px, h);
+          g.lineTo(px + Math.sin(a - .08) * h * 1.4, h - Math.cos(a) * h * 1.4);
+          g.lineTo(px + Math.sin(a + .08) * h * 1.4, h - Math.cos(a) * h * 1.4);
+          g.fill(); g.globalAlpha = 1;
+        }
+      if (scene === 4) { // Würfel fliegen zu "2027" zusammen
+        const k = 1 - (1 - Math.min(1, p / 8)) ** 3;
+        for (const d of dots) die(d.sx + (d.x - d.sx) * k, d.sy + (d.y - d.sy) * k, gap * (.85 + hit * .25), d.c, (1 - k) * 8, 0);
+      }
+      bits = bits.filter(q => q.life-- > 0);
+      for (const q of bits) {
+        q.x += q.vx; q.y += q.vy; q.vx *= .97; q.vy = q.vy * .97 + .08;
+        g.globalAlpha = q.life / 70; g.fillStyle = q.c; g.fillRect(q.x, q.y, 7, 7);
+      }
+      g.globalAlpha = 1;
+      frame = requestAnimationFrame(draw);
+    };
     const end = () => { // Ausblenden, Seite setzt sich wieder zusammen
       if (over) return;
+      over = true;
+      clearTimeout(timer);
       if (ac) {
-        const t = ac.currentTime, left = (target - Date.now() + SONG - DROP) / 1000;
-        if (src && left > 1.4) { // früher weggeklickt
+        const t = ac.currentTime;
+        if (src && target + SHOW - Date.now() > 1400) { // früher geschlossen
           gain.gain.cancelScheduledValues(t);
           gain.gain.setValueAtTime(gain.gain.value, t);
           gain.gain.linearRampToValueAtTime(0, t + 1.2);
@@ -155,44 +237,14 @@
         }
         soundBtn.remove();
       }
-      over = true;
-      clearTimeout(timer);
       box.animate([{opacity:1}, {opacity:0, transform:'scale(1.15)'}], {duration:1250, fill:'forwards'})
         .onfinish = () => { cancelAnimationFrame(frame); box.remove(); };
       box.style.pointerEvents = 'none';
       falls.forEach(a => { a.effect.updateTiming({delay:0, duration:1250}); a.reverse(); a.onfinish = () => a.cancel(); });
     };
-    setTimeout(() => {
-      if (over) return;
-      box.style.background = '';
-      box.innerHTML = `<canvas></canvas><h2 class="y">2027</h2><h2 class="g">${greet}</h2>`;
-      const cv = box.querySelector('canvas'), g = cv.getContext('2d');
-      const w = cv.width = innerWidth, h = cv.height = innerHeight;
-      let bits = [];
-      const draw = () => {
-        const beat = Math.floor((Date.now() - target) / BEAT);
-        if (beat !== fired) {
-          fired = beat;
-          const x = w * (.1 + Math.random() * .8), y = h * (.1 + Math.random() * .5), c = COLORS[Math.random() * 6 | 0];
-          for (let k = 0; k < 70; k++) {
-            const a = Math.random() * 7, v = 2 + Math.random() * 5;
-            bits.push({x, y, c, vx:Math.cos(a) * v, vy:Math.sin(a) * v, life:80});
-          }
-        }
-        g.clearRect(0, 0, w, h);
-        bits = bits.filter(b => b.life-- > 0);
-        for (const b of bits) {
-          b.x += b.vx; b.y += b.vy; b.vx *= .97; b.vy = b.vy * .97 + .08;
-          g.globalAlpha = b.life / 80; g.fillStyle = b.c;
-          g.fillRect(b.x, b.y, 7, 7); // kleine Würfel
-        }
-        frame = requestAnimationFrame(draw);
-      };
-      draw();
-      box.onclick = () => { if (Date.now() - unlockedAt > 600) end(); };
-      // Ende zusammen mit dem Song
-      timer = setTimeout(end, Math.max(0, target + 32 * BEAT - Date.now()));
-    }, 6 * BEAT);
+    x.onclick = end;
+    timer = setTimeout(end, Math.max(0, target + SHOW - Date.now()));
+    draw();
   }
 
   // erst starten, wenn der Ladebildschirm weg ist
