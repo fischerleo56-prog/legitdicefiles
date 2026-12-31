@@ -7,7 +7,7 @@
   // Schläge je Zahl 10 → 1: wird langsamer, zusammen 40 Schläge (20 s)
   const STEPS = [2,2,2,4,4,4,4,4,6,8].map(n => n * BEAT);
   const FINALE = STEPS.reduce((a, b) => a + b);
-  const INTRO = 9500; // Kino-Intro direkt vor der 10
+  const INTRO = 40 * BEAT; // 20 s Intro nach der 0
   const GREET = {"af": "Gelukkige Nuwejaar!", "am": "መልካም አዲስ ዓመት!", "ar": "سنة جديدة سعيدة!", "az": "Yeni iliniz mübarək!", "be": "З Новым годам!", "bg": "Честита Нова година!", "bn": "শুভ নববর্ষ!", "bs": "Sretna Nova godina!", "ca": "Feliç Any Nou!", "ceb": "Malipayong Bag-ong Tuig!", "co": "Bon capu d’annu!", "cs": "Šťastný nový rok!", "cy": "Blwyddyn Newydd Dda!", "da": "Godt nytår!", "de": "Frohes neues Jahr!", "el": "Καλή Χρονιά!", "en": "Happy New Year!", "eo": "Feliĉan novan jaron!", "es": "¡Feliz Año Nuevo!", "et": "Head uut aastat!", "eu": "Urte berri on!", "fa": "سال نو مبارک!", "fi": "Hyvää uutta vuotta!", "fr": "Bonne année !", "fy": "Lokkich Nijjier!", "ga": "Athbhliain faoi mhaise!", "gd": "Bliadhna mhath ùr!", "gl": "Feliz Aninovo!", "gu": "નવા વર્ષની શુભકામના!", "ha": "Barka da sabuwar shekara!", "haw": "Hauʻoli Makahiki Hou!", "he": "שנה טובה!", "hi": "नया साल मुबारक!", "hmn": "Nyob zoo xyoo tshiab!", "hr": "Sretna Nova godina!", "ht": "Bòn Ane!", "hu": "Boldog új évet!", "hy": "Շնորհավոր Նոր տարի!", "id": "Selamat Tahun Baru!", "ig": "Obi ụtọ n’afọ ọhụrụ!", "is": "Gleðilegt nýtt ár!", "it": "Buon anno!", "ja": "明けましておめでとう！", "jv": "Sugeng warsa enggal!", "ka": "გილოცავთ ახალ წელს!", "kk": "Жаңа жылыңызбен!", "km": "រីករាយឆ្នាំថ្មី!", "kn": "ಹೊಸ ವರ್ಷದ ಶುಭಾಶಯಗಳು!", "ko": "새해 복 많이 받으세요!", "ku": "Sersala we pîroz be!", "ky": "Жаңы жылыңыздар менен!", "la": "Felix sit annus novus!", "lb": "E gutt neit Joer!", "lo": "ສະບາຍດີປີໃໝ່!", "lt": "Laimingų Naujųjų metų!", "lv": "Laimīgu Jauno gadu!", "mg": "Arahaba tratry ny taona!", "mi": "Ngā mihi o te tau hou!", "mk": "Среќна Нова година!", "ml": "പുതുവത്സരാശംസകൾ!", "mn": "Шинэ жилийн мэнд хүргэе!", "mr": "नवीन वर्षाच्या शुभेच्छा!", "ms": "Selamat Tahun Baharu!", "mt": "Is-Sena t-Tajba!", "my": "ပျော်ရွှင်ဖွယ် နှစ်သစ်ဖြစ်ပါစေ!", "ne": "नयाँ वर्षको शुभकामना!", "nl": "Gelukkig nieuwjaar!", "no": "Godt nyttår!", "ny": "Chaka chatsopano chabwino!", "or": "ନୂତନ ବର୍ଷର ଶୁଭେଚ୍ଛା!", "pa": "ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ!", "pl": "Szczęśliwego Nowego Roku!", "ps": "نوی کال مو مبارک شه!", "pt": "Feliz Ano Novo!", "ro": "La mulți ani!", "ru": "С Новым годом!", "rw": "Umwaka mushya muhire!", "sd": "نئون سال مبارڪ!", "si": "සුබ අලුත් අවුරුද්දක් වේවා!", "sk": "Šťastný nový rok!", "sl": "Srečno novo leto!", "sm": "Manuia le Tausaga Fou!", "sn": "Goredzva rakanaka!", "so": "Sanad wanaagsan!", "sq": "Gëzuar Vitin e Ri!", "sr": "Срећна Нова година!", "st": "Selemo se setjha se monate!", "su": "Wilujeng taun anyar!", "sv": "Gott nytt år!", "sw": "Heri ya Mwaka Mpya!", "ta": "புத்தாண்டு வாழ்த்துக்கள்!", "te": "నూతన సంవత్సర శుభాకాంక్షలు!", "tg": "Соли нав муборак!", "th": "สวัสดีปีใหม่!", "tk": "Täze ýyl gutly bolsun!", "tl": "Manigong Bagong Taon!", "tr": "Mutlu Yıllar!", "tt": "Яңа ел белән!", "ug": "يېڭى يىلىڭلارغا مۇبارەك بولسۇن!", "uk": "З Новим роком!", "ur": "نیا سال مبارک!", "uz": "Yangi yilingiz bilan!", "vi": "Chúc mừng năm mới!", "xh": "Nyaka omtsha omhle!", "yi": "אַ גוט ניַי יאָר!", "yo": "Ẹ kú ọdún tuntun!", "zh-CN": "新年快乐！", "zh-TW": "新年快樂！", "zu": "Unyaka omusha omuhle!"};
   const greet = GREET[window.LEGIT_LANG] || GREET.en;
   let target, box, shown, lastBeat, falls = [];
@@ -42,10 +42,10 @@
     if (!ac) return;
     soundBtn.style.display = ac.state === 'running' ? 'none' : '';
     const pos = (Date.now() - target + DROP) / 1000 + (ac.outputLatency || 0);
-    if (pos >= (DROP + SHOW) / 1000) { soundBtn.remove(); return; }
-    if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE - INTRO) / 1000 - 3) return;
-    const t = ac.currentTime, zero = t - pos, end = zero + (DROP + SHOW) / 1000;
-    const first = (DROP - FINALE - INTRO) / 1000; // Musik ab dem Intro
+    if (pos >= (DROP + SHOW + INTRO) / 1000) { soundBtn.remove(); return; }
+    if (src || !buf || ac.state !== 'running' || pos < (DROP - FINALE) / 1000 - 3) return;
+    const t = ac.currentTime, zero = t - pos, end = zero + (DROP + SHOW + INTRO) / 1000;
+    const first = (DROP - FINALE) / 1000; // Musik erst ab 20 s vor 0 Uhr
     const from = Math.max(t, zero + first);
     const a = DROP / 1000, len = LOOP / 1000;
     const offset = Math.max(first, pos);
@@ -86,7 +86,7 @@
     const y1 = y * Math.cos(ax) - z * Math.sin(ax), z1 = y * Math.sin(ax) + z * Math.cos(ax);
     return [x * Math.cos(ay) + z1 * Math.sin(ay), y1, z1 * Math.cos(ay) - x * Math.sin(ay)];
   };
-  function die(g, cx, cy, size, ax, ay, glow = 1) {
+  function die(g, cx, cy, size, ax, ay, glow = 1, hue = 355) {
     const halo = g.createRadialGradient(cx, cy, size * .5, cx, cy, size * 3.2);
     halo.addColorStop(0, `rgba(255,150,60,${.5 * glow})`); halo.addColorStop(1, 'rgba(255,80,30,0)');
     g.fillStyle = halo; g.fillRect(cx - size * 3.2, cy - size * 3.2, size * 6.4, size * 6.4);
@@ -107,7 +107,7 @@
       };
       const lit = Math.max(0, -nr[0] * .4 - nr[1] * .6 + nr[2] * .7);
       const grad = g.createLinearGradient(...at(-1, -1), ...at(1, 1));
-      grad.addColorStop(0, `hsl(355 85% ${24 + lit * 38}%)`); grad.addColorStop(1, `hsl(350 90% ${10 + lit * 22}%)`);
+      grad.addColorStop(0, `hsl(${hue} 85% ${24 + lit * 38}%)`); grad.addColorStop(1, `hsl(${hue - 5} 90% ${10 + lit * 22}%)`);
       face(); g.fillStyle = grad; g.fill();
       g.strokeStyle = '#ffd98a'; g.lineWidth = Math.max(1, size * .045); g.stroke();
       g.fillStyle = `hsl(40 60% ${60 + lit * 35}%)`;
@@ -240,11 +240,12 @@
       onPaint:fn => paint = fn, quake:n => quake = n, onFrame:fn => hook = fn, stop:() => cancelAnimationFrame(frame)};
   }
 
-  /* ---------- Kino-Intro: 9,5 s vor dem Countdown, läuft nach der Uhr ---------- */
+  /* ---------- Kino-Intro: 20 s ab 0 Uhr, danach startet die Show ---------- */
   let introOn;
   function intro() {
     if (introOn) return; introOn = true;
-    const w = innerWidth, h = innerHeight, S = Math.min(w, h), d = Math.min(1.5, devicePixelRatio || 1);
+    fx?.stop(); fx = null; // Countdown-Bühne anhalten
+    const zero = target, w = innerWidth, h = innerHeight, S = Math.min(w, h), d = Math.min(1.5, devicePixelRatio || 1);
     const cx = w / 2, cy = h / 2, de = window.LEGIT_LANG === 'de';
     const layer = () => { const c = document.createElement('canvas'); c.width = w * d; c.height = h * d; const k = c.getContext('2d'); k.scale(d, d); return [c, k]; };
     const [view, g] = layer(), [trail, p] = layer();
@@ -252,9 +253,7 @@
     const sg = soft.getContext('2d');
     view.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:2147483000;background:#020108';
     document.documentElement.append(view);
-    view.animate([{opacity:0}, {opacity:1}], {duration:600});
 
-    // Zielpunkte aus Schrift
     const points = text => {
       const [c, k] = layer();
       k.font = `900 ${Math.min(h * .3, w * 1.45 / text.length)}px Cinzel,Georgia,serif`;
@@ -269,7 +268,6 @@
       c:['#ffcf6b','#fff1c2','#ff9d3c','#8fb4ff'][i % 9 ? i % 3 : 3], A:A[i % A.length] || [cx, cy], B:B[i % B.length] || [cx, cy]}));
     const ease = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
     const mix = (a, b, k) => a + (b - a) * k;
-
     const gold = (text, size, y, alpha, sweep) => {
       if (alpha <= 0) return;
       g.save(); g.globalAlpha = Math.min(1, alpha);
@@ -282,54 +280,59 @@
       g.shadowBlur = 0; g.fillStyle = shine; g.fillText(text, cx, y, w * .92);
       g.restore();
     };
+    const HUES = [355, 25, 48, 130, 215, 280]; // die sechs Würfelfarben
+    let sparks = [];
 
     const frame = () => {
-      const left = target - Date.now();
-      if (left <= FINALE) { // Übergabe an die 10
+      const t = (Date.now() - zero) / 1000;
+      if (t >= INTRO / 1000) {
         view.style.pointerEvents = 'none';
         view.animate([{opacity:1}, {opacity:0}], {duration:700, fill:'forwards'}).onfinish = () => view.remove();
         return;
       }
-      const t = (FINALE + INTRO - left) / 1000;
-
-      // Partikel: Galaxie -> LEGIT DICE -> Sprengung auf die Kamera -> 2027
       p.globalCompositeOperation = 'destination-out'; p.fillStyle = 'rgba(0,0,0,.34)'; p.fillRect(0, 0, w, h);
       p.globalCompositeOperation = 'lighter';
+      const u = ease((t - 8.5) / 1.6), back = ease((t - 10.2) / 1.6);
       for (const o of dots) {
-        const a = o.a + t * (1.5 - o.r), gx = cx + Math.cos(a) * o.r * w * .55, gy = cy + Math.sin(a) * o.r * S * .3 + Math.cos(a) * o.r * S * .1;
-        const u = ease((t - 5.6) / 1.4), far = 1 + u * u * (1 + o.m * 9);
+        const a = o.a + t * (1.2 - o.r) * .8, gx = cx + Math.cos(a) * o.r * w * .55, gy = cy + Math.sin(a) * o.r * S * .3 + Math.cos(a) * o.r * S * .1;
+        const far = 1 + u * u * (1 + o.m * 9);
         let x, y, size = 1.2 + o.m * 1.6;
-        if (t < 5.6) {
-          const k = ease((t - 1.3 - o.m * .9) / 1.7), swing = Math.sin(k * Math.PI) * S * .18;
+        if (t < 8.5) {
+          const k = ease((t - 2.6 - o.m * 1.3) / 2), swing = Math.sin(k * Math.PI) * S * .18;
           x = mix(gx, o.A[0], k) + Math.cos(a * 3) * swing; y = mix(gy, o.A[1], k) + Math.sin(a * 3) * swing;
         } else {
-          const k = ease((t - 7 - o.m * .5) / 1.1);
-          x = mix(cx + (o.A[0] - cx) * far, o.B[0], k); y = mix(cy + (o.A[1] - cy) * far, o.B[1], k);
-          size *= 1 + u * o.m * 3 * (1 - k);
+          const k = ease((t - 14.8 - o.m * .7) / 1.4);
+          x = mix(mix(cx + (o.A[0] - cx) * far, gx, back), o.B[0], k);
+          y = mix(mix(cy + (o.A[1] - cy) * far, gy, back), o.B[1], k);
+          size *= 1 + u * o.m * 3 * (1 - back);
         }
-        p.fillStyle = o.c; p.globalAlpha = Math.min(1, t * .8) * (.55 + R() * .45);
+        p.fillStyle = o.c; p.globalAlpha = Math.min(1, t * .6) * (.55 + R() * .45);
         p.fillRect(x, y, size, size);
+      }
+      if (t > 16.4 && t < 19.4 && R() < .14) { // Feuerwerk hinter 2027
+        const x = w * (.1 + R() * .8), y = h * (.15 + R() * .5), c = ['#ffcf6b','#fff1c2','#8fb4ff','#ff6a5a'][R() * 4 | 0];
+        for (let i = 0; i < 90; i++) { const a = R() * TAU, v = S * (.002 + R() * .009); sparks.push({x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v, c, life:1}); }
+      }
+      sparks = sparks.filter(q => (q.life -= .016) > 0);
+      for (const q of sparks) {
+        q.x += q.vx; q.y += q.vy; q.vx *= .96; q.vy = q.vy * .96 + .08;
+        p.fillStyle = q.c; p.globalAlpha = q.life; p.fillRect(q.x, q.y, 2.4, 2.4);
       }
       p.globalAlpha = 1;
 
       g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h);
       g.globalCompositeOperation = 'lighter';
-      // Lichtstrahlen
-      const rays = ease((t - 2.6) / 1.5);
-      for (let i = 0; i < 18; i++) {
-        const a = i / 18 * TAU + t * .12, len = Math.max(w, h);
-        const beam = g.createRadialGradient(cx, cy, 0, cx, cy, len * .7);
+      const rays = ease((t - 3.5) / 2), len = Math.max(w, h);
+      for (let i = 0; i < 18; i++) { // Lichtstrahlen
+        const a = i / 18 * TAU + t * .12, beam = g.createRadialGradient(cx, cy, 0, cx, cy, len * .7);
         beam.addColorStop(0, `rgba(255,180,80,${.11 * rays})`); beam.addColorStop(1, 'rgba(255,120,40,0)');
-        g.fillStyle = beam; g.beginPath(); g.moveTo(cx, cy);
-        g.arc(cx, cy, len, a, a + .09 + (i % 3) * .03); g.fill();
+        g.fillStyle = beam; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, len, a, a + .09 + (i % 3) * .03); g.fill();
       }
-      // Linsen-Streifen
-      const streak = g.createLinearGradient(0, 0, w, 0), glow = ease(t / 1.4) * (t < 2.6 ? 1 : .45);
+      const streak = g.createLinearGradient(0, 0, w, 0), glow = ease(t / 2) * (t < 4 ? 1 : .4);
       streak.addColorStop(0, 'rgba(80,130,255,0)'); streak.addColorStop(.5, `rgba(220,235,255,${glow})`); streak.addColorStop(1, 'rgba(80,130,255,0)');
       g.fillStyle = streak; g.fillRect(0, cy - 1.5, w, 3); g.globalAlpha = .25; g.fillRect(0, cy - 9, w, 18); g.globalAlpha = 1;
-      // Schockringe
-      for (const at of [3.1, 5.6, 8.1]) {
-        const k = (t - at) / 1.1;
+      for (const at of [.1, 4.6, 8.5, 14.95, 16.4]) { // Schockringe
+        const k = (t - at) / 1.3;
         if (k < 0 || k > 1) continue;
         g.strokeStyle = `rgba(255,215,140,${1 - k})`; g.lineWidth = 2 + 16 * (1 - k);
         g.beginPath(); g.ellipse(cx, cy, k * w * .75, k * w * .3, 0, 0, TAU); g.stroke();
@@ -339,31 +342,38 @@
       g.globalAlpha = .85; g.drawImage(soft, 0, 0, w, h); g.globalAlpha = 1; // Bloom
       g.globalCompositeOperation = 'source-over';
 
-      const zoom = 1 + t * .012;
-      gold('LEGIT DICE', Math.min(h * .3, w * .145) * zoom, cy, Math.min((t - 3) * 1.6, (5.8 - t) * 4), (t - 3.6) / 1.6);
-      gold(de ? 'PRÄSENTIERT' : 'PRESENTS', Math.min(h * .045, w * .045), cy + S * .2, Math.min((t - 4) * 2, (5.6 - t) * 4), -1);
-      if (t > 5.7 && t < 7.4) { // Riesenwürfel fliegt in die Kamera
-        const k = (t - 5.7) / 1.7;
+      gold('LEGIT DICE', Math.min(h * .3, w * .145) * (1 + t * .008), cy, Math.min((t - 4.4) * 1.3, (8.7 - t) * 4), (t - 5.3) / 2);
+      gold(de ? 'PRÄSENTIERT' : 'PRESENTS', Math.min(h * .045, w * .045), cy + S * .2, Math.min((t - 6) * 2, (8.5 - t) * 4), -1);
+      if (t > 8.6 && t < 10.2) { // Riesenwürfel fliegt in die Kamera
+        const k = (t - 8.6) / 1.6;
         g.globalAlpha = Math.min(1, (1 - k) * 4);
-        die(g, cx, cy, S * (.02 + k * k * k * .85), t * 3, t * 4, 1);
+        die(g, cx, cy, S * (.02 + k * k * .75), t * 3, t * 4, 1);
         g.globalAlpha = 1;
       }
-      gold('2027', Math.min(h * .3, w * .36) * zoom, cy, (t - 8.1) * 2.5, (t - 8.3) / 1.1);
-      gold(de ? 'DIE GROSSE SILVESTERSHOW' : 'THE GRAND NEW YEAR SHOW', Math.min(h * .045, w * .042), cy + S * .24, (t - 8.4) * 2.5, -1);
+      if (t > 10.2 && t < 15) { // sechs Farbwürfel kreisen in 3D
+        const close = ease((t - 13.9) / 1);
+        HUES.map((hue, i) => ({hue, i, a:i / 6 * TAU + t * 1.1 + close * 4})).sort((m, n) => Math.sin(m.a) - Math.sin(n.a)).forEach(({hue, i, a}) => {
+          const k = ease((t - 10.2 - i * .2) / 1.1);
+          if (k) die(g, cx + Math.cos(a) * w * .34 * (1 - close), cy + Math.sin(a) * S * .25 * (1 - close), S * .06 * k * (1 + .35 * Math.sin(a)), t * 1.7 + i, t * 2.1 + i, .6, hue);
+        });
+        gold(de ? '6 FARBEN' : '6 COLOURS', Math.min(h * .08, w * .07), cy, Math.min((t - 11.2) * 2, (13.8 - t) * 3), (t - 11.8) / 1.6);
+      }
+      gold('2027', Math.min(h * .3, w * .36), cy, (t - 16.2) * 2, (t - 16.8) / 1.3);
+      gold(greet, Math.min(h * .07, w * .06), cy + S * .24, (t - 17.2) * 2, (t - 17.8) / 1.3);
 
       const bar = h * .09 * ease(t / .9);
       g.fillStyle = '#000'; g.fillRect(0, 0, w, bar); g.fillRect(0, h - bar, w, bar);
-      const flash = Math.max(0, (t - 9.15) / .35); // ein weicher Blitz
-      if (flash) { g.fillStyle = `rgba(255,240,205,${Math.min(.85, flash)})`; g.fillRect(0, 0, w, h); }
+      const flash = Math.max(1 - t / .8, 1 - Math.abs(t - 14.95) / .35, (t - 19.5) / .5);
+      if (flash > 0) { g.fillStyle = `rgba(255,240,205,${Math.min(.85, flash)})`; g.fillRect(0, 0, w, h); }
       requestAnimationFrame(frame);
     };
-    requestAnimationFrame(frame);
+    frame();
   }
 
   function start() {
-    target = TEST ? Date.now() + 3000 + INTRO + FINALE : new Date(2027, 0, 1).getTime();
+    target = TEST ? Date.now() + 5000 + FINALE : new Date(2027, 0, 1).getTime();
     const left = target - Date.now();
-    if (left <= -SHOW || left > 864e5) return; // nur an Silvester
+    if (left <= -SHOW - INTRO || left > 864e5) return; // nur an Silvester
     const font = document.createElement('link');
     font.rel = 'stylesheet';
     font.href = 'https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap';
@@ -396,10 +406,13 @@
   function tick() {
     const left = target - Date.now();
     sync();
-    if (left <= -SHOW) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
-    if (left <= 0) return party();
+    if (left <= -SHOW - INTRO) { soundBtn?.remove(); fx?.stop(); return box.remove(); } // Tab hat geschlafen
+    if (left <= 0) {
+      if (left > -INTRO) { intro(); return setTimeout(tick, 25); }
+      target += INTRO; // die Show beginnt nach dem Intro
+      return party();
+    }
     if (left > FINALE) {
-      if (left <= FINALE + INTRO) intro();
       const s = Math.ceil(left / 1000);
       const p = n => String(n).padStart(2, '0');
       if (!box.firstChild) box.innerHTML = '<div class="sv-t"><i class="sv-l">✨ 2027 ✨</i>' +
