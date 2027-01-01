@@ -417,8 +417,169 @@
             updateInfoContainer(isColorMode);
         }
 
+        // ===== Wechsel-Animation Color Dice <-> Coinflip =====
+        (function addModeFxStyle() {
+            const s = document.createElement('style');
+            s.textContent = `
+            .mfx{position:fixed;inset:0;z-index:2147483000;overflow:hidden;perspective:900px;touch-action:none}
+            .mfx-bg{position:absolute;inset:0}
+            .mfx-coin .mfx-bg{background:radial-gradient(circle at 50% 45%,#6b4a08,#241703 45%,#080501 80%)}
+            .mfx-dice .mfx-bg{background:radial-gradient(circle at 50% 45%,#3b1d70,#160a33 45%,#05030d 80%)}
+            .mfx-rays{position:absolute;left:50%;top:45%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;border-radius:50%;
+              background:repeating-conic-gradient(rgba(255,255,255,.09) 0 5deg,transparent 5deg 18deg);
+              -webkit-mask:radial-gradient(circle,#000,transparent 55%);mask:radial-gradient(circle,#000,transparent 55%)}
+            .mfx canvas{position:absolute;inset:0;width:100%;height:100%}
+            .mfx-hero{position:absolute;left:50%;top:43%;width:0;height:0;transform-style:preserve-3d}
+            .mfx-coin3d{position:absolute;width:220px;height:220px;margin:-110px;transform-style:preserve-3d}
+            .mfx-coin3d i{position:absolute;inset:0;border-radius:50%;background:#9a6f12;border:3px solid #6e4d08;box-sizing:border-box}
+            .mfx-coin3d b{position:absolute;inset:0;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box;
+              border:11px solid #c99b25;background:radial-gradient(circle at 35% 30%,#fff3b0,#e0b93c 52%,#8c6818);
+              box-shadow:inset 0 0 0 5px rgba(255,255,255,.35),inset 0 0 28px rgba(0,0,0,.3);
+              font:400 104px 'Luckiest Guy',cursive;color:#fff;text-shadow:0 5px 0 #8c6818,0 8px 14px rgba(0,0,0,.5);backface-visibility:hidden}
+            .mfx-die{position:absolute;width:76px;height:76px;margin:-38px;transform-style:preserve-3d}
+            .mfx-die span{position:absolute;inset:0;border-radius:14px;background-color:var(--c);box-shadow:inset 0 0 18px rgba(0,0,0,.4),inset 0 0 0 3px rgba(255,255,255,.35);
+              background-image:radial-gradient(circle at 28% 28%,#fff 0 7px,transparent 8px),radial-gradient(circle,#fff 0 7px,transparent 8px),radial-gradient(circle at 72% 72%,#fff 0 7px,transparent 8px)}
+            .mfx-ring{position:absolute;left:50%;top:43%;width:200px;height:200px;margin:-100px;border-radius:50%;border:6px solid #fff;opacity:0}
+            .mfx-title{position:absolute;left:0;right:0;top:66%;text-align:center;font:400 clamp(40px,11vw,104px)/1 'Luckiest Guy',cursive;color:#fff;letter-spacing:.03em;white-space:nowrap}
+            .mfx-coin .mfx-title{text-shadow:0 6px 0 #a8760f,0 0 34px #ffcc33}
+            .mfx-dice .mfx-title{text-shadow:0 6px 0 #6a2fd0,0 0 34px #b07cff}
+            .mfx-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}`;
+            document.head.appendChild(s);
+        })();
+
+        let modeFxRunning = false;
+        function playModeTransition(mode, swap) {
+            const select = document.getElementById('colorDice');
+            if (modeFxRunning || !document.body.animate || (mode !== 'color' && mode !== 'coinflip')) return swap();
+            modeFxRunning = true;
+            select.disabled = true;
+
+            const isCoin = mode === 'coinflip';
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const el = (cls, parent, tag = 'div') => {
+                const n = parent.appendChild(document.createElement(tag));
+                if (cls) n.className = cls;
+                return n;
+            };
+            const fx = el('mfx ' + (isCoin ? 'mfx-coin' : 'mfx-dice'), document.body);
+            fx.setAttribute('aria-hidden', 'true');
+            const bg = el('mfx-bg', fx);
+            const anim = (n, frames, duration, delay = 0, easing = 'cubic-bezier(.16,1,.3,1)') =>
+                n.animate(frames, { duration, delay, easing, fill: 'both' });
+
+            let swapped = false, closed = false;
+            const doSwap = () => { if (!swapped) { swapped = true; swap(); } };
+            const close = () => {
+                if (closed) return;
+                closed = true;
+                doSwap();
+                fx.remove();
+                select.disabled = false;
+                modeFxRunning = false;
+            };
+
+            if (calm) {
+                anim(fx, [{ opacity: 0 }, { opacity: 1 }], 180).onfinish = () => {
+                    doSwap();
+                    anim(fx, [{ opacity: 1 }, { opacity: 0 }], 250).onfinish = close;
+                };
+                setTimeout(close, 900);
+                return;
+            }
+
+            // Kreis-Blende vom Auswahlfeld aus
+            const r = select.getBoundingClientRect();
+            const at = `${r.left + r.width / 2}px ${r.top + r.height / 2}px`;
+            anim(fx, [{ clipPath: `circle(0% at ${at})` }, { clipPath: `circle(150% at ${at})` }], 480, 0, 'cubic-bezier(.7,0,.2,1)');
+            anim(el('mfx-rays', bg), [{ transform: 'rotate(0deg) scale(.4)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'rotate(70deg) scale(1)', opacity: 1 }], 2100, 0, 'linear');
+
+            const canvas = el('', fx, 'canvas');
+            const rings = [el('mfx-ring', fx), el('mfx-ring', fx)];
+            const hero = el('mfx-hero', fx);
+
+            if (isCoin) {
+                const coin = el('mfx-coin3d', hero);
+                for (let z = -9; z <= 9; z += 2) el('', coin, 'i').style.transform = `translateZ(${z}px)`;
+                const front = el('', coin, 'b'); front.textContent = '$'; front.style.transform = 'translateZ(11px)';
+                const back = el('', coin, 'b'); back.textContent = '★'; back.style.transform = 'rotateY(180deg) translateZ(11px)';
+                anim(coin, [
+                    { transform: 'translate3d(0,75vh,-900px) rotateY(0deg) rotateZ(-40deg)' },
+                    { transform: 'translate3d(0,-50px,160px) rotateY(1080deg) rotateZ(10deg)', offset: .55 },
+                    { transform: 'translate3d(0,0,0) rotateY(1440deg) rotateZ(0deg)' }
+                ], 1500, 120, 'cubic-bezier(.25,.8,.3,1)');
+            } else {
+                const colors = ['#e5232f', '#ff8a00', '#f5c400', '#16a34a', '#2563eb', '#8b2fd6'];
+                const radius = Math.min(innerWidth * .34, 220);
+                colors.forEach((c, i) => {
+                    const die = el('mfx-die', hero);
+                    die.style.setProperty('--c', c);
+                    ['rotateY(0deg)', 'rotateY(90deg)', 'rotateY(180deg)', 'rotateY(270deg)', 'rotateX(90deg)', 'rotateX(-90deg)']
+                        .forEach(t => el('', die, 'span').style.transform = t + ' translateZ(38px)');
+                    const a = i / 6 * Math.PI * 2 - Math.PI / 2;
+                    const x = Math.cos(a) * radius, y = Math.sin(a) * radius * .8;
+                    anim(die, [
+                        { transform: 'translate3d(0,0,-1600px) rotateX(0deg) rotateY(0deg)' },
+                        { transform: `translate3d(${x * 1.25}px,${y * 1.25}px,120px) rotateX(540deg) rotateY(450deg)`, offset: .6 },
+                        { transform: `translate3d(${x}px,${y}px,0) rotateX(695deg) rotateY(755deg)` }
+                    ], 1350, 150 + i * 55);
+                });
+            }
+
+            const title = el('mfx-title', fx);
+            title.textContent = isCoin ? 'COINFLIP' : 'COLOR DICE';
+            anim(title, [{ transform: 'scale(3.2)', opacity: 0, filter: 'blur(14px)' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)' }], 420, 700);
+            rings.forEach((ring, i) => anim(ring, [{ transform: 'scale(.3)', opacity: .9 }, { transform: 'scale(7)', opacity: 0, borderWidth: '1px' }], 800, 880 + i * 130));
+
+            const flash = el('mfx-flash', fx);
+            anim(flash, [{ opacity: 0 }, { opacity: .75, offset: .2 }, { opacity: 0 }], 380, 860, 'linear');
+
+            // Funken-Explosion
+            const dpr = Math.min(devicePixelRatio || 1, 2);
+            canvas.width = innerWidth * dpr;
+            canvas.height = innerHeight * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.scale(dpr, dpr);
+            const palette = isCoin ? ['#fff3b0', '#ffd34d', '#e0a21a', '#ffffff'] : ['#ff4d5a', '#ffb02e', '#ffe14d', '#3ddc84', '#4d8dff', '#c06bff'];
+            const sparks = Array.from({ length: 170 }, (_, i) => {
+                const a = Math.random() * Math.PI * 2, v = 180 + Math.random() * 780;
+                return { vx: Math.cos(a) * v, vy: Math.sin(a) * v, size: 1.5 + Math.random() * 3.5, color: palette[i % palette.length] };
+            });
+            let start = 0;
+            (function draw(now) {
+                if (closed) return;
+                start = start || now || 0;
+                const t = now ? (now - start) / 1000 - .86 : -1;
+                ctx.clearRect(0, 0, innerWidth, innerHeight);
+                if (t > 0) {
+                    ctx.globalCompositeOperation = 'lighter';
+                    ctx.lineCap = 'round';
+                    const drag = s => (1 - Math.exp(-2.6 * s)) / 2.6;
+                    sparks.forEach(p => {
+                        const d = drag(t), d0 = drag(Math.max(0, t - .05));
+                        ctx.globalAlpha = Math.max(0, 1 - t / 1.2);
+                        ctx.strokeStyle = p.color;
+                        ctx.lineWidth = p.size;
+                        ctx.beginPath();
+                        ctx.moveTo(innerWidth / 2 + p.vx * d0, innerHeight * .43 + p.vy * d0 + 260 * t * t);
+                        ctx.lineTo(innerWidth / 2 + p.vx * d, innerHeight * .43 + p.vy * d + 260 * t * t);
+                        ctx.stroke();
+                    });
+                }
+                requestAnimationFrame(draw);
+            })();
+
+            // Umschalten, solange alles verdeckt ist, dann nach vorne "durchfliegen"
+            setTimeout(doSwap, 1550);
+            setTimeout(() => {
+                anim(hero, [{ transform: 'scale(1)' }, { transform: 'scale(2.6)' }], 420, 0, 'cubic-bezier(.6,0,.9,.4)');
+                anim(fx, [{ opacity: 1 }, { opacity: 0 }], 420, 0, 'ease-in').onfinish = close;
+            }, 1700);
+            setTimeout(close, 2600);
+        }
+
         document.getElementById("colorDice").addEventListener("change", function () {
-            toggleDisplayMode(this.value);
+            const mode = this.value;
+            playModeTransition(mode, () => toggleDisplayMode(mode));
         });
         // Set the compact panel correctly on first page load too.
         const initialLayoutRow = document.querySelector('.layout-row');
